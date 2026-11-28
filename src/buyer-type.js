@@ -47,7 +47,9 @@ const SOURCE_LABELS = { 'World Bank Procurement': 'Government (World Bank-financ
 const NAME_RULES = [
   ['donor', /\b(United Nations|UN|UNICEF|UNDP|UNHCR|UNFPA|UNOPS|UNESCO|UNEP|UN[- ]Women|UN[- ]Habitat|WFP|FAO|WHO|IOM|ILO|IFAD|World Bank|IFC|African Development Bank|AfDB|European (Union|Commission)|EU|GIZ|KfW|USAID|FCDO|JICA|KOICA|AFD|Sida|Enabel|Embassy|High Commission|Global Fund)\b/i],
   ['regional', /\b(IGAD|African Union|East African Community|EAC|COMESA|SADC)\b/i],
-  ['government', /\b(Government|Central Bank|Reserve Bank|Revenue Authority|Ministry|Minist[eè]re|District (Local Government|Council)|City Council|Municipal(ity)?|County|Federal|Authority|Dept|Department|Bureau)\b/i],
+  ['government', /\b(NG-CDF|Constituency|Government|Central Bank|Reserve Bank|Revenue Authority|Ministry|Minist[eè]re|District (Local Government|Council)|City Council|Municipal(ity)?|County|Federal|Authority|Dept|Department|Bureau)\b/i],
+  // Banks named "... Trust Bank" (Diamond Trust Bank) are companies, not trusts.
+  ['private', /\bTrust Bank\b/i],
   ['ngo', /\b(NGO|Foundation|Trust|Charit(y|able)|Relief|Refugee|Red Cross|Red Crescent|Save the Child\w*|World Vision|Oxfam|Plan International|Sightsavers|Mercy Corps|Trocaire|Hilfe|Initiatives?|Organi[sz]ations?|Association|Consortium|Society|Forum)\b/i],
   ['private', /\b(Ltd|Limited|PLC|Inc|LLC|Company|Corporation)\b/i],
 ];

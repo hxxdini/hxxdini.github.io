@@ -42,4 +42,8 @@ assert.equal(buyerType({ source: 'SomaliJobs tenders', funder: 'UNHCR' }).key, '
 // "UN" must be a word, not a prefix of another word.
 assert.equal(classifyBuyerName('Universal Builders'), null);
 assert.equal(Object.keys(BUYER_TYPES).length, 5);
+// Tenderyetu (mixed Kenya newspaper adverts) falls back to buyer names.
+assert.equal(buyerType({ source: 'Tenderyetu (Kenya newspaper tenders)', funder: 'DIAMOND TRUST BANK (DTB)' }).label, 'Private company');
+assert.equal(buyerType({ source: 'Tenderyetu (Kenya newspaper tenders)', funder: 'NG-CDF TURKANA SOUTH CONSTITUENCY' }).label, 'Government');
+assert.equal(buyerType({ source: 'Tenderyetu (Kenya newspaper tenders)', funder: 'GOVERNMENT OF MAKUENI COUNTY' }).label, 'Government');
 console.log('buyer-type: ok');

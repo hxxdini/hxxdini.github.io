@@ -29,6 +29,7 @@ import { fetchAfricanUnion } from './sources/african_union.js';
 import { fetchTanzaniaNest } from './sources/tanzania_nest.js';
 import { fetchSomaliJobs } from './sources/somalijobs.js';
 import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
+import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { verifyFundsForNgos, verifyWebRadarFundsForNgos, isCallPost } from './sources/fundsforngos_verify.js';
 import { computeStaleSources, computeSilentZeros, STALE_HOURS, SILENT_ZERO_RUNS } from './stale.js';
 
@@ -66,6 +67,8 @@ const SOURCES = [
   ['Tanzania NeST (PPRA)', fetchTanzaniaNest],
   ['SomaliJobs tenders', fetchSomaliJobs],
   ['Welthungerhilfe', fetchWelthungerhilfe],
+  // Cloudflare-fronted: live first, Mac relay if GitHub's runner IP is blocked.
+  ['Tenderyetu', withRelay('tenderyetu', fetchTenderyetu)],
 ];
 
 const db = openDb();
