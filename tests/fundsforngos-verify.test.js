@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parsePost, isCallPost, www2Link, postLinks, titleMatches } from '../src/sources/fundsforngos_verify.js';
+import { parsePost, isCallPost, isCallLead, www2Link, postLinks, titleMatches } from '../src/sources/fundsforngos_verify.js';
 
 // Shape of a www2 full article (trimmed from a real post).
 const article = `
@@ -68,3 +68,13 @@ assert.equal(titleMatches('Call for Proposals: Forest Restoration and Community 
 assert.equal(titleMatches('Call for... - fundsforNGOs', 'Call for Proposals: Anything'), false, 'too short a prefix to trust');
 
 console.log('fundsforNGOs verification tests passed');
+
+// 2026-11-29: www /how-to-apply/ also carries listicles; their www2 article sits in
+// articles-searching-grants-and-donors (or cat). Only the article URL tells them apart.
+assert.equal(isCallPost('https://www2.fundsforngos.org/articles-searching-grants-and-donors/5-foundations-funding-technical-and-vocational-training-in-rwanda/'), false);
+assert.equal(isCallLead({ url: 'https://www.fundsforngos.org/how-to-apply/5-foundations-funding-technical-and-vocational-training-in-rwanda/', article_url: 'https://www2.fundsforngos.org/articles-searching-grants-and-donors/5-foundations-funding-technical-and-vocational-training-in-rwanda/' }), false);
+assert.equal(isCallLead({ url: 'https://www.fundsforngos.org/how-to-apply/which-grants-can-a-kenyan-cbo-apply-for/', article_url: 'https://www2.fundsforngos.org/cat/which-grants-can-a-kenyan-cbo-apply-for/' }), false);
+assert.equal(isCallLead({ url: 'https://www.fundsforngos.org/how-to-apply/rfas-grow-project-uganda/', article_url: 'https://www2.fundsforngos.org/fellowships/rfas-grow-project-uganda/' }), true);
+assert.equal(isCallLead({ url: 'https://www.fundsforngos.org/how-to-apply/rfas-grow-project-uganda/', article_url: null }), true);
+assert.equal(isCallLead({ url: 'https://www.fundsforngos.org/how-to-apply/x/', article_url: 'https://www.fundsforngos.org/how-to-apply/x/' }), true);
+assert.equal(isCallLead({ url: 'https://www.fundsforngos.org/article-contributions/x/', article_url: null }), false);

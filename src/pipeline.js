@@ -30,7 +30,7 @@ import { fetchTanzaniaNest } from './sources/tanzania_nest.js';
 import { fetchSomaliJobs } from './sources/somalijobs.js';
 import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
-import { verifyFundsForNgos, verifyWebRadarFundsForNgos, isCallPost } from './sources/fundsforngos_verify.js';
+import { verifyFundsForNgos, verifyWebRadarFundsForNgos, isCallPost, isCallLead } from './sources/fundsforngos_verify.js';
 import { computeStaleSources, computeSilentZeros, STALE_HOURS, SILENT_ZERO_RUNS } from './stale.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -116,11 +116,20 @@ for (const [name, fetcher] of SOURCES) {
 // fundsforNGOs: drop non-calls already in the DB (sample proposals, guides,
 // newsletters), then read the full article behind each teaser to confirm the
 // deadline and find the funder's own call page or PDF.
-const junk = db.prepare(`SELECT id, url FROM opportunities WHERE source = 'fundsforNGOs' AND ea_relevant = 1`).all()
-  .filter((row) => !isCallPost(row.url));
-const hide = db.prepare('UPDATE opportunities SET ea_relevant = 0 WHERE id = ?');
-for (const row of junk) hide.run(row.id);
-if (junk.length) console.log(`Hid ${junk.length} fundsforNGOs non-call posts`);
+// Runs again after the full-post checks, since only the www2 article URL
+// (article_url) shows that a /how-to-apply/ post is a listicle, not a call.
+const hideNonCalls = () => {
+  const junk = db.prepare(`SELECT id, url, article_url FROM opportunities WHERE source = 'fundsforNGOs' AND ea_relevant = 1`).all()
+    .filter((row) => !isCallLead(row));
+  // Web Radar rows matched to a fundsforNGOs post: judge by the post they matched.
+  const radarJunk = db.prepare(`SELECT id, article_url FROM opportunities WHERE source = 'Web Radar' AND ea_relevant = 1 AND article_url LIKE '%fundsforngos.org/%'`).all()
+    .filter((row) => !isCallPost(row.article_url));
+  const hide = db.prepare('UPDATE opportunities SET ea_relevant = 0 WHERE id = ?');
+  for (const row of [...junk, ...radarJunk]) hide.run(row.id);
+  const n = junk.length + radarJunk.length;
+  if (n) console.log(`Hid ${n} fundsforNGOs non-call posts`);
+};
+hideNonCalls();
 
 process.stdout.write('→ fundsforNGOs full-post check ... ');
 try {
@@ -143,6 +152,8 @@ try {
   perSource.push({ name: 'Web Radar fundsforNGOs check', fetched: 0, added: 0, error: e.message });
   console.log(`FAILED: ${e.message}`);
 }
+
+hideNonCalls();
 
 // "live" mirrors exactly what site.js/digest.js show as the live count: EA-relevant,
 // plus either a future deadline or no parsed deadline but seen in the last 14 days.

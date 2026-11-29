@@ -16,7 +16,9 @@ const BATCH = 40;
 
 // Only /how-to-apply/ posts (and old www2 article URLs) are calls. The rest of the
 // feed is sample proposals, writing guides and newsletters.
-const NON_CALL_SECTIONS = new Set(['all-proposals', 'how-to-write-a-proposal', 'newsletter', 'cat', 'all-listings', 'article-contributions']);
+// www2 'articles-searching-grants-and-donors' holds listicles ("5 Foundations Funding
+// X in Rwanda") that www has published under /how-to-apply/ since late Nov 2026.
+const NON_CALL_SECTIONS = new Set(['all-proposals', 'how-to-write-a-proposal', 'newsletter', 'cat', 'all-listings', 'article-contributions', 'articles-searching-grants-and-donors']);
 // On www, calls live only under /how-to-apply/. New editorial sections keep
 // appearing (e.g. /article-contributions/ blog posts, Nov 2026), so www is an
 // allowlist rather than a denylist.
@@ -28,6 +30,15 @@ export function isCallPost(url) {
   const first = u.pathname.split('/').filter(Boolean)[0] ?? '';
   if (/^(www\.)?fundsforngos\.org$/i.test(u.hostname)) return WWW_CALL_SECTIONS.has(first);
   return !NON_CALL_SECTIONS.has(first);
+}
+
+// A lead is a call only if its own URL and (once verified) its full www2 article are
+// both in call sections. www /how-to-apply/ now also carries listicles and guides;
+// only the www2 article's section tells them apart.
+export function isCallLead({ url, article_url: articleUrl } = {}) {
+  if (!isCallPost(url)) return false;
+  if (articleUrl && /^https?:\/\/(www2?\.)?fundsforngos\.org\//i.test(articleUrl)) return isCallPost(articleUrl);
+  return true;
 }
 
 function slugOf(url) {
