@@ -118,8 +118,8 @@ async function fetchText(url, timeoutMs = 20000, retries = 1) {
     const body = await res.text().catch(() => '');
     // Since 2026-11-30 amref.org serves a Cloudflare challenge to every
     // non-browser client (and to headless Chromium). Say so plainly; earlier
-    // records stay in the DB until their deadlines pass. Amref Kenya's
-    // newspaper adverts still reach the site through Tenderyetu.
+    // records stay in the DB until their deadlines pass. Tenderyetu
+    // republishes some Amref Kenya newspaper adverts (none open on 11-30).
     if (isBotChallenge(res.status, body)) throw new Error(`HTTP ${res.status} Cloudflare bot challenge (site-wide, not a layout change)`);
     throw new Error(`HTTP ${res.status}`);
   }
