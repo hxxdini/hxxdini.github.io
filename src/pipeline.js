@@ -30,6 +30,7 @@ import { fetchTanzaniaNest } from './sources/tanzania_nest.js';
 import { fetchSomaliJobs } from './sources/somalijobs.js';
 import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
+import { fetchJobInRwanda } from './sources/jobinrwanda.js';
 import { verifyFundsForNgos, verifyWebRadarFundsForNgos, isCallPost, isCallLead } from './sources/fundsforngos_verify.js';
 import { computeStaleSources, computeSilentZeros, STALE_HOURS, SILENT_ZERO_RUNS } from './stale.js';
 
@@ -69,6 +70,8 @@ const SOURCES = [
   ['Welthungerhilfe', fetchWelthungerhilfe],
   // Cloudflare-fronted: live first, Mac relay if GitHub's runner IP is blocked.
   ['Tenderyetu', withRelay('tenderyetu', fetchTenderyetu)],
+  // Rwanda NGO/donor-project/private tenders (plain nginx, runs on GitHub).
+  ['Job in Rwanda tenders', fetchJobInRwanda],
 ];
 
 const db = openDb();
