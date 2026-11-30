@@ -18,6 +18,15 @@ export const BROWSER_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Apple
 // `extraCa` is a PEM intermediate to add to the system trust store, for hosts that don't
 // send their full certificate chain. Verification stays on.
 // `form` sends multipart/form-data with each field typed application/json (SEDIA-style).
+// Cloudflare's "Just a moment..." interstitial (managed / JS challenge). It
+// comes back as a 403 or 503 and can't be passed by curl, fetch or headless
+// Chromium; we don't solve CAPTCHAs, so callers should report it as a bot wall
+// rather than a generic HTTP error (Amref switched it on site-wide 2026-11-30).
+export function isBotChallenge(status, body = '') {
+  if (status !== 403 && status !== 503) return false;
+  return /cf_chl_opt|challenge-platform|<title>Just a moment\.\.\.<\/title>/i.test(body);
+}
+
 export async function fetchRetry(url, options = {}, { retries = 3, backoffMs = 2000, timeoutMs = 45000 } = {}) {
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {

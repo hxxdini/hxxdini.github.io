@@ -94,3 +94,17 @@ assert.equal(extractAmrefDeadline(body, '2026-11-18'), '2026-11-30');
 assert.throws(() => parseAmrefList('<html></html>'), /no tender cards/);
 
 console.log('amref tests passed');
+
+// 2026-11-30: amref.org serves Cloudflare's managed challenge site-wide (curl,
+// fetch and headless Chromium all get it). The fetcher must name it as a bot
+// wall, not a generic 403 or a layout change.
+import { isBotChallenge } from '../src/http.js';
+const CF_CHALLENGE = `<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title>
+<meta http-equiv="refresh" content="360"></head><body><div class="main-wrapper" role="main">
+<script>(function(){window._cf_chl_opt = {cvId: '3', cZone: 'amref.org', cType: 'managed'};
+var a = document.createElement('script');a.src = '/cdn-cgi/challenge-platform/h/g/orchestrate/chl_page/v1';}());</script></body></html>`;
+assert.equal(isBotChallenge(403, CF_CHALLENGE), true);
+assert.equal(isBotChallenge(503, CF_CHALLENGE), true);
+assert.equal(isBotChallenge(200, CF_CHALLENGE), false);
+assert.equal(isBotChallenge(403, '<html><title>403 Forbidden</title></html>'), false);
+assert.equal(isBotChallenge(403, LIST_HTML), false);

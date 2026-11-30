@@ -1,5 +1,5 @@
 import { makeId, enrich, stripHtml, canonicalCountries, extractDeadline } from '../normalize.js';
-import { fetchRetry } from '../http.js';
+import { fetchRetry, isBotChallenge } from '../http.js';
 
 // Amref Health Africa is the largest Africa-based health NGO, headquartered in
 // Nairobi with country offices in Kenya, Uganda, Tanzania, Ethiopia and South
@@ -114,7 +114,15 @@ export function extractAmrefDetailBody(html) {
 
 async function fetchText(url, timeoutMs = 20000, retries = 1) {
   const res = await fetchRetry(url, { headers: { 'User-Agent': UA } }, { timeoutMs, retries });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    // Since 2026-11-30 amref.org serves a Cloudflare challenge to every
+    // non-browser client (and to headless Chromium). Say so plainly; earlier
+    // records stay in the DB until their deadlines pass. Amref Kenya's
+    // newspaper adverts still reach the site through Tenderyetu.
+    if (isBotChallenge(res.status, body)) throw new Error(`HTTP ${res.status} Cloudflare bot challenge (site-wide, not a layout change)`);
+    throw new Error(`HTTP ${res.status}`);
+  }
   return res.text();
 }
 
