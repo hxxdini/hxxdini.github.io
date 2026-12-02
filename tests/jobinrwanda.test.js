@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseJirTenders, parseJirDate, nextPageUrl } from '../src/sources/jobinrwanda.js';
+import { parseJirTenders, parseJirConsultancies, parseJirDate, nextPageUrl } from '../src/sources/jobinrwanda.js';
 import { buyerType } from '../src/buyer-type.js';
 
 assert.equal(parseJirDate('14-12-2026'), '2026-12-14');
@@ -49,5 +49,34 @@ assert.equal(
 
 // Missing list = layout change, not a silent zero.
 assert.throws(() => parseJirTenders('<html><body>nothing</body></html>'), /layout changed/);
+
+// Consultancy tab fixture: live /jobs/consultancy 2026-12-02, 10 NGO/donor
+// consultancy calls, deadlines 2026-12-04 to 2026-12-19, no pager.
+const cons = readFileSync(new URL('./fixtures/jobinrwanda-consultancy.html', import.meta.url), 'utf8');
+const calls = parseJirConsultancies(cons, '2026-12-02');
+assert.equal(calls.length, 10);
+for (const r of calls) {
+  assert.equal(r.type, 'tender');
+  assert.equal(r.source, 'Job in Rwanda consultancies');
+  assert.equal(r.raw.tab, 'consultancy');
+  assert.deepEqual(r.countries, ['Rwanda']);
+  assert.match(r.url, /^https:\/\/www\.jobinrwanda\.com\/job\/[a-z0-9-]+$/);
+  assert.ok(r.funder);
+  assert.match(r.summary, /^Consultancy call by /);
+}
+const stc = calls.find((r) => r.funder === 'Save the Children');
+assert.equal(stc.deadline, '2026-12-18');
+const care = calls.find((r) => r.funder === 'CARE International Rwanda');
+assert.equal(care.deadline, '2026-12-04');
+// Expired ones drop (CARE closes 12-04, Expertise France 12-05).
+assert.equal(parseJirConsultancies(cons, '2026-12-05').length, 9);
+assert.equal(parseJirConsultancies(cons, '2026-12-06').length, 8);
+// Tabs don't leak into each other: tenders page has no consultancy badges and vice versa.
+assert.equal(parseJirTenders(cons, '2026-12-02').length, 0);
+assert.equal(parseJirConsultancies(html, '2026-11-30').length, 0);
+assert.equal(
+  nextPageUrl('<a href="?page=1" rel="next">', 'https://www.jobinrwanda.com/jobs/consultancy'),
+  'https://www.jobinrwanda.com/jobs/consultancy?page=1',
+);
 
 console.log('jobinrwanda tests passed');
