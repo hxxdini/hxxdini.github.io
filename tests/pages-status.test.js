@@ -44,3 +44,29 @@ assert.strictEqual(pagesStatus([
 assert.strictEqual(pagesStatus(null, opts), 'pending');
 
 console.log('pages-status tests passed');
+
+// Real case from run 46938365491: push build hung in "building" (created ==
+// updated, no progress) while its POST twin errored. Past stuckMs -> stuck.
+assert.strictEqual(pagesStatus([
+  { created_at: '2026-11-21T21:38:00Z', updated_at: '2026-11-21T21:38:00Z', status: 'building', commit: sha },
+  { created_at: '2026-11-21T21:38:00Z', updated_at: '2026-11-21T21:38:00Z', status: 'errored', commit: sha },
+], { ...opts, since: '2026-11-21T21:37:00Z' }), 'stuck');
+
+// Same hung build but only 2 minutes old -> still pending.
+assert.strictEqual(pagesStatus([
+  { created_at: '2026-11-21T21:43:00Z', updated_at: '2026-11-21T21:43:00Z', status: 'building', commit: sha },
+], opts), 'pending');
+
+// A hung build plus a fresh rebuild in flight -> pending (wait for the new one).
+assert.strictEqual(pagesStatus([
+  { created_at: '2026-11-21T21:44:30Z', status: 'queued', commit: 'feedface' },
+  { created_at: '2026-11-21T21:38:00Z', status: 'building', commit: sha },
+], { ...opts, since: '2026-11-21T21:37:00Z' }), 'pending');
+
+// A hung build plus a built rebuild -> built.
+assert.strictEqual(pagesStatus([
+  { created_at: '2026-11-21T21:44:00Z', status: 'built', commit: sha },
+  { created_at: '2026-11-21T21:38:00Z', status: 'building', commit: sha },
+], { ...opts, since: '2026-11-21T21:37:00Z' }), 'built');
+
+console.log('pages-status stuck cases ok');

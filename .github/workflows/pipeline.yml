@@ -54,7 +54,7 @@ jobs:
           # so judge by all builds for our commit (src/pages-status.js), not builds/latest.
           # Failure here is non-fatal (e.g. an already-in-flight build) — we just need the latest to land.
           gh api -X POST "repos/$repo/pages/builds" >/dev/null || echo "note: rebuild POST returned non-zero, continuing"
-          # Poll for up to ~15 minutes. Real builds for this site have taken ~9 min.
+          # Poll for up to ~15 minutes. Real builds take ~1 min; a build in flight >6 min is 'stuck'.
           deadline=$(( $(date +%s) + 900 ))
           while [ $(date +%s) -lt $deadline ]; do
             status=$(gh api "repos/$repo/pages/builds?per_page=20" 2>/dev/null | node src/pages-status.js "$sha" "$since" || echo unknown)
@@ -62,6 +62,14 @@ jobs:
             case "$status" in
               built) exit 0 ;;
               errored) echo "::error::GitHub Pages build errored"; exit 1 ;;
+              stuck)
+                # Build hung in queued/building (GitHub-side, see src/pages-status.js).
+                # Request a fresh build, at most twice; the new one counts via $since.
+                if [ "${retries:-0}" -lt 2 ]; then
+                  retries=$(( ${retries:-0} + 1 ))
+                  echo "::warning::Pages build hung; requesting rebuild ($retries/2)"
+                  gh api -X POST "repos/$repo/pages/builds" >/dev/null || echo "note: rebuild POST returned non-zero"
+                fi ;;
             esac
             sleep 30
           done
