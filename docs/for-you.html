@@ -66,6 +66,7 @@
     .persona-hint { color: var(--muted); font-size: 10px; line-height: 1.2; }
     .geo-row { display: flex; flex-direction: column; gap: 7px; margin-top: 19px; padding-top: 17px; border-top: 1px solid var(--line); }
     .geo-row label { color: var(--ink); font-size: 12px; font-weight: 760; }
+    .geo-row.more { margin-top: 12px; padding-top: 0; border-top: 0; }
     .select-wrap { position: relative; }
     select { width: 100%; min-height: 46px; appearance: none; padding: 10px 42px 10px 13px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
     .select-wrap::after { position: absolute; top: 12px; right: 15px; color: var(--green); content: "⌄"; font-size: 20px; pointer-events: none; }
@@ -144,6 +145,14 @@
         <label for="country-filter">Narrow by country <span aria-hidden="true">(optional)</span></label>
         <div class="select-wrap"><select id="country-filter"><option value="all">All countries</option></select></div>
       </div>
+      <div class="geo-row more" id="buyer-row" hidden>
+        <label for="buyer-filter">Who is buying <span aria-hidden="true">(optional)</span></label>
+        <div class="select-wrap"><select id="buyer-filter"><option value="all">Any buyer</option></select></div>
+      </div>
+      <div class="geo-row more" id="category-row" hidden>
+        <label for="category-filter">What you supply <span aria-hidden="true">(tenders)</span></label>
+        <div class="select-wrap"><select id="category-filter"><option value="all">Anything (all calls)</option></select></div>
+      </div>
     </section>
 
     <section class="results" id="results" aria-labelledby="matches-title" hidden>
@@ -184,13 +193,15 @@
       ];
       var profileKey = 'fundradar-for-you-profile';
       var countryKey = 'fundradar-for-you-country';
+      var buyerKey = 'fundradar-for-you-buyer';
+      var categoryKey = 'fundradar-for-you-category';
       var options = document.getElementById('persona-options');
       var countrySelect = document.getElementById('country-filter');
       var matcher = document.getElementById('matcher');
       var results = document.getElementById('results');
       var loadState = document.getElementById('load-state');
       var loadError = document.getElementById('load-error');
-      var state = { profile: readPreference(profileKey, 'all'), country: readPreference(countryKey, 'all') };
+      var state = { profile: readPreference(profileKey, 'all'), country: readPreference(countryKey, 'all'), buyer: readPreference(buyerKey, 'all'), category: readPreference(categoryKey, 'all') };
       var dataset;
 
       if (!personas.some(function (profile) { return profile.value === state.profile; })) state.profile = 'all';
@@ -273,6 +284,44 @@
           savePreference(countryKey, state.country);
           render();
         });
+      }
+
+      // Buyer and line-of-business pickers. Options come from for-you.json
+      // (filters: [[key, label]]) and only list values that have live leads.
+      function makeKeyedSelect(rowId, selectId, pairs, field, storageKey, onlyTenders) {
+        var select = document.getElementById(selectId);
+        if (!Array.isArray(pairs) || !pairs.length) { state[field] = 'all'; return; }
+        var counts = {};
+        dataset.leads.forEach(function (lead) {
+          if (onlyTenders && lead.type !== 'tender') return;
+          var value = lead[field];
+          if (value) counts[value] = (counts[value] || 0) + 1;
+        });
+        pairs.forEach(function (pair) {
+          if (!counts[pair[0]]) return;
+          var option = document.createElement('option');
+          option.value = pair[0];
+          option.textContent = pair[1] + ' (' + safeCount(counts[pair[0]]) + ')';
+          select.appendChild(option);
+        });
+        if (select.options.length < 2) { state[field] = 'all'; return; }
+        if (Array.from(select.options).some(function (option) { return option.value === state[field]; })) {
+          select.value = state[field];
+        } else {
+          state[field] = 'all';
+        }
+        document.getElementById(rowId).hidden = false;
+        select.addEventListener('change', function () {
+          state[field] = select.value;
+          savePreference(storageKey, state[field]);
+          render();
+        });
+      }
+
+      function extraFiltersMatch(lead) {
+        if (state.buyer !== 'all' && lead.buyer !== state.buyer) return false;
+        if (state.category !== 'all' && (lead.type !== 'tender' || lead.category !== state.category)) return false;
+        return true;
       }
 
       function dateTime(date) {
@@ -364,10 +413,10 @@
 
       function render() {
         var matched = dataset.leads.filter(function (lead) {
-          return lead.applicant !== 'unknown' && (state.profile === 'all' || lead.applicant === state.profile) && currentCountryMatches(lead);
+          return lead.applicant !== 'unknown' && (state.profile === 'all' || lead.applicant === state.profile) && currentCountryMatches(lead) && extraFiltersMatch(lead);
         }).sort(nearestDeadline);
         var unknown = dataset.leads.filter(function (lead) {
-          return lead.applicant === 'unknown' && currentCountryMatches(lead);
+          return lead.applicant === 'unknown' && currentCountryMatches(lead) && extraFiltersMatch(lead);
         }).sort(nearestDeadline);
         var profile = personas.find(function (item) { return item.value === state.profile; });
         document.getElementById('matches-title').textContent = state.profile === 'all' ? 'For every applicant type' : 'For ' + (profile ? profile.label : 'you');
@@ -403,6 +452,9 @@
           document.getElementById('feed-facts').replaceChildren(total, updated);
           makeProfileButtons();
           makeCountryOptions();
+          var filters = data.filters || {};
+          makeKeyedSelect('buyer-row', 'buyer-filter', filters.buyers, 'buyer', buyerKey, false);
+          makeKeyedSelect('category-row', 'category-filter', filters.categories, 'category', categoryKey, true);
           render();
         })
         .catch(function () {
