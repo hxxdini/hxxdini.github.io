@@ -7,7 +7,7 @@ import { PICKER_CSS, tenderPickerHtml } from './tender-picker.js';
 import { CONTACT, PRICES, channelLink, whatsappLink } from './config.js';
 import { externalLinksNewTab } from './external-links.js';
 import { UGANDA_DISTRICTS, districtSlug } from './uganda-districts.js';
-import { buyerType } from './buyer-type.js';
+import { buyerType, buyerCountryGroups, buyerPageSlug } from './buyer-type.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -228,10 +228,20 @@ for (const [key, group] of [...tenderGroups].sort((a, b) => a[0].localeCompare(b
 }
 for (const list of Object.values(pickerData.countries)) list.sort((a, b) => (a.key === 'other') - (b.key === 'other') || b.count - a.count);
 write('tenders/pages.json', `${JSON.stringify(pickerData)}\n`);
+// Buyer × country pages: "NGO tenders in Uganda", "Private company tenders in Kenya".
+const buyerLinks = new Map();
+for (const group of buyerCountryGroups(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName))) {
+  const relative = buyerPageSlug(group.key, slug(group.country));
+  tenderPaths.push(landingPage(relative, group.title, group.rows,
+    `Open ${group.title.charAt(0).toLowerCase()}${group.title.slice(1)}, refreshed every four hours. The buyer type is worked out from the source or the buyer's name and is a discovery hint; always read the full notice.`));
+  if (!buyerLinks.has(group.country)) buyerLinks.set(group.country, []);
+  buyerLinks.get(group.country).push(`<a href="/${relative}">${escapeHtml(group.title.replace(` in ${group.country}`, ''))} (${group.rows.length})</a>`);
+}
+const buyerDirectory = buyerLinks.size ? `<section class="panel"><h2>By buyer</h2>${[...buyerLinks.keys()].sort().map((country) => `<h3>${escapeHtml(country)}</h3><div class="links">${buyerLinks.get(country).join('')}</div>`).join('')}</section>` : '';
 const tenderDirectory = [...tenderLinks.keys()].sort().map((country) => `<section class="panel"><h2>${escapeHtml(country)}</h2><div class="links">${tenderLinks.get(country).join('')}</div></section>`).join('');
 write('tenders/index.html', document({ title: 'Open tenders in East Africa by category', description: 'Browse open government, UN and donor tenders in East Africa by category and country: construction, ICT, medical, supplies, consultancy and more.', canonical: `${BASE}/tenders/index.html`, body: {
   hero: '<span class="eyebrow">Tenders · East Africa</span><h1>Find tenders in your line of business.</h1><p>Open tenders from official procurement portals and agencies across East Africa, grouped by what they buy.</p>',
-  main: `${picker}${tenderDirectory}<section class="panel"><h2>Uganda by district</h2><p>Tenders from district local governments, cities and municipal councils. <a href="/tenders/uganda/index.html">Browse Uganda tenders by district</a></p></section><p class="notice">Categories: ${TENDER_CATEGORIES.map(([k, l]) => `${escapeHtml(l)} (${tenderCategoryTotals.get(k) ?? 0})`).join(' · ')}. Automated from tender titles; check each notice.</p>`,
+  main: `${picker}${tenderDirectory}${buyerDirectory}<section class="panel"><h2>Uganda by district</h2><p>Tenders from district local governments, cities and municipal councils. <a href="/tenders/uganda/index.html">Browse Uganda tenders by district</a></p></section><p class="notice">Categories: ${TENDER_CATEGORIES.map(([k, l]) => `${escapeHtml(l)} (${tenderCategoryTotals.get(k) ?? 0})`).join(' · ')}. Automated from tender titles; check each notice.</p>`,
 } }));
 tenderPaths.push('tenders/index.html');
 const currentTenders = new Set(tenderPaths.map((relative) => path.basename(relative)));

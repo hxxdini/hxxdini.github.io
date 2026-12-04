@@ -68,3 +68,42 @@ export function buyerType(row) {
   if (!key) return null;
   return { key, label: SOURCE_LABELS[row.source] ?? BUYER_TYPES[key] };
 }
+
+// Buyer × country tender pages ("NGO tenders in Uganda"). Suppliers search by
+// who is buying, and NGO/private work is what the government portals miss.
+export const BUYER_PAGE_TITLES = {
+  government: 'Government tenders',
+  donor: 'UN and donor tenders',
+  regional: 'Regional body tenders',
+  ngo: 'NGO tenders',
+  private: 'Private company tenders',
+};
+// Fewer open tenders than this makes a thin page; it stays unwritten (and an
+// old copy is noindexed by the tenders cleanup).
+export const BUYER_PAGE_MIN = 3;
+
+export function buyerPageSlug(key, countrySlug) {
+  return `tenders/buyer-${key}-${countrySlug}.html`;
+}
+
+// rows: open leads; countriesOf(row) -> canonical country names.
+// Returns [{ key, country, title, rows }] for tenders only, unknown buyers
+// skipped, groups below BUYER_PAGE_MIN dropped. Sorted by country, then the
+// BUYER_TYPES order.
+export function buyerCountryGroups(rows, countriesOf, min = BUYER_PAGE_MIN) {
+  const groups = new Map();
+  for (const row of rows) {
+    if (row.type !== 'tender') continue;
+    const buyer = buyerType(row);
+    if (!buyer) continue;
+    for (const country of new Set(countriesOf(row))) {
+      if (!country || country === 'Africa') continue;
+      const id = `${buyer.key}|${country}`;
+      if (!groups.has(id)) groups.set(id, { key: buyer.key, country, title: `${BUYER_PAGE_TITLES[buyer.key]} in ${country}`, rows: [] });
+      groups.get(id).rows.push(row);
+    }
+  }
+  const order = Object.keys(BUYER_TYPES);
+  return [...groups.values()].filter((g) => g.rows.length >= min)
+    .sort((a, b) => a.country.localeCompare(b.country) || order.indexOf(a.key) - order.indexOf(b.key));
+}

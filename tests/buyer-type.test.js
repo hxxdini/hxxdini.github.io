@@ -47,3 +47,28 @@ assert.equal(buyerType({ source: 'Tenderyetu (Kenya newspaper tenders)', funder:
 assert.equal(buyerType({ source: 'Tenderyetu (Kenya newspaper tenders)', funder: 'NG-CDF TURKANA SOUTH CONSTITUENCY' }).label, 'Government');
 assert.equal(buyerType({ source: 'Tenderyetu (Kenya newspaper tenders)', funder: 'GOVERNMENT OF MAKUENI COUNTY' }).label, 'Government');
 console.log('buyer-type: ok');
+
+// Buyer × country page groups.
+{
+  const { buyerCountryGroups, buyerPageSlug } = await import('../src/buyer-type.js');
+  const t = (source, funder, countries, type = 'tender') => ({ source, funder, countries, type });
+  const rows = [
+    t('Job in Rwanda tenders', 'SOS Children Villages Foundation', ['Rwanda']),
+    t('Job in Rwanda tenders', 'Rwanda Relief Association', ['Rwanda']),
+    t('Welthungerhilfe', 'Welthungerhilfe', ['Rwanda', 'Uganda']),
+    t('Welthungerhilfe', 'Welthungerhilfe', ['Rwanda'], 'grant'), // not a tender
+    t('Job in Rwanda tenders', 'Somebody', ['Rwanda']), // unknown buyer: skipped
+    t('Uganda eGP (PPDA)', 'Arua City Council', ['Uganda']),
+    t('Uganda eGP (PPDA)', 'Gulu City Council', ['Uganda']),
+    t('Uganda eGP (PPDA)', 'MoH', ['Uganda', 'Africa']),
+    t('Tenderyetu', 'Diamond Trust Bank Ltd', ['Kenya']),
+  ];
+  const groups = buyerCountryGroups(rows, (r) => r.countries);
+  assert.deepEqual(groups.map((g) => [g.title, g.rows.length]), [
+    ['NGO tenders in Rwanda', 3],
+    ['Government tenders in Uganda', 3],
+  ]);
+  assert.equal(groups[0].key, 'ngo');
+  assert.equal(buyerCountryGroups(rows, (r) => r.countries, 1).find((g) => g.country === 'Kenya').title, 'Private company tenders in Kenya');
+  assert.equal(buyerPageSlug('ngo', 'rwanda'), 'tenders/buyer-ngo-rwanda.html');
+}
