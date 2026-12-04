@@ -1,0 +1,117 @@
+{
+ "status": 1,
+ "respData": {
+  "totalCountActive": 904,
+  "totalCount": 904,
+  "tenderDetails": [
+   {
+    "processFor": "Approval",
+    "tenderdetailid": 40019,
+    "procuringEntity": "NATIONAL WATER HARVESTING AND STORAGE AUTHORITY",
+    "procurementCategory": "Works",
+    "bidsubmissionenddate": "17/12/2026 00:00:00",
+    "procurementMethod": "Open Tender",
+    "tenderrefno": "NWHSA/914/0176/2026-27",
+    "bidsubmissionstartdate": "03/12/2026 19:00:00",
+    "totalCount": 904,
+    "tendertitle": "CONSTRUCTION OF BADASA-SONGA DAM WATER SUPPLY PROJECT IN MARSABIT COUNTY"
+   },
+   {
+    "processFor": "Approval",
+    "tenderdetailid": 39963,
+    "procuringEntity": "ETHICS AND ANTI-CORRUPTION COMMISSION",
+    "procurementCategory": "Works",
+    "bidsubmissionenddate": "17/12/2026 10:00:00",
+    "procurementMethod": "Open Tender",
+    "tenderrefno": "EACC/183/0088/2026-27",
+    "bidsubmissionstartdate": "09/12/2026 10:01:00",
+    "totalCount": 904,
+    "tendertitle": "PROPOSED PARTITIONING AND MECHANICAL WORK FOR OFFSITE STORAGE GO DOWN AT  INDUSTRIAL AREA"
+   },
+   {
+    "processFor": "Approval",
+    "tenderdetailid": 39707,
+    "procuringEntity": "NURSING COUNCIL OF KENYA",
+    "procurementCategory": "Non Consultancy Services",
+    "bidsubmissionenddate": "17/12/2026 10:30:00",
+    "procurementMethod": "Framework Agreement",
+    "tenderrefno": "NCK/956/0009/2026-27",
+    "bidsubmissionstartdate": "03/12/2026 16:41:00",
+    "totalCount": 904,
+    "tendertitle": "FRAMEWORK AGREEMENT FOR THE PROVISION OF CONFERENCE FACILITIES ABOVE THREE STARS"
+   },
+   {
+    "processFor": "Approval",
+    "tenderdetailid": 38625,
+    "procuringEntity": "ETHICS AND ANTI-CORRUPTION COMMISSION",
+    "procurementCategory": "Consultancy Services",
+    "bidsubmissionenddate": "09/12/2026 11:00:00",
+    "procurementMethod": "Request for Proposal",
+    "tenderrefno": "EACC/183/RFP/0082/2026-27",
+    "bidsubmissionstartdate": "27/11/2026 10:00:00",
+    "totalCount": 904,
+    "tendertitle": "EXPRESSION OF INTEREST FOR SOFTWARE DEVELOPMENT FOR THE CORE MODULES AND REPORTING MODULES OF THE INTELLIGENT CASE MANAGEMENT SYSTEM -ICMS"
+   },
+   {
+    "processFor": "Approval",
+    "tenderdetailid": 40098,
+    "procuringEntity": "NAIROBI INTERNATIONAL FINANCIAL CENTRE AUTHORITY",
+    "procurementCategory": "Non Consultancy Services",
+    "bidsubmissionenddate": "07/12/2026 11:00:00",
+    "procurementMethod": "Request for Quotation",
+    "tenderrefno": "NIFC/949/RFQ/0073/2026-27",
+    "bidsubmissionstartdate": "04/12/2026 12:01:00",
+    "totalCount": 904,
+    "tendertitle": "PROVISION FOR AIR TRAVEL TICKET TO NAIROBI "
+   },
+   {
+    "processFor": "Approval",
+    "tenderdetailid": 39615,
+    "procuringEntity": "UNIVERSITY OF EMBU",
+    "procurementCategory": "Works",
+    "bidsubmissionenddate": "10/12/2026 10:00:00",
+    "procurementMethod": "Direct Procurement",
+    "tenderrefno": "EMBUNI/852/0224/2026-27",
+    "bidsubmissionstartdate": "03/12/2026 14:30:00",
+    "totalCount": 904,
+    "tendertitle": "REQUEST FOR SUPPLY AND DELIVERY OF REPAIR PARTS FOR KX25A188"
+   },
+   {
+    "processFor": "Approval",
+    "tenderdetailid": 39297,
+    "procuringEntity": "STATE DEPARTMENT FOR LANDS AND PHYSICAL PLANNING",
+    "procurementCategory": "Works",
+    "bidsubmissionenddate": "09/12/2026 11:00:00",
+    "procurementMethod": "Restricted Tender",
+    "tenderrefno": "SDLPP/783/0023/2026-27",
+    "bidsubmissionstartdate": "02/12/2026 18:00:00",
+    "totalCount": 904,
+    "tendertitle": "PROPOSED RENOVATION WORKS AT NATIONAL GEOGRAPHICAL DATA CENTRE RUARAKA OFFICE BLOCK 4TH FLOOR"
+   },
+   {
+    "processFor": "Approval",
+    "tenderdetailid": 1,
+    "procuringEntity": "NATIONAL WATER HARVESTING AND STORAGE AUTHORITY",
+    "procurementCategory": "Works",
+    "bidsubmissionenddate": "01/11/2026 11:00:00",
+    "procurementMethod": "Open Tender",
+    "tenderrefno": "NWHSA/914/0176/2026-27",
+    "bidsubmissionstartdate": "03/12/2026 19:00:00",
+    "totalCount": 904,
+    "tendertitle": "EXPIRED TENDER"
+   },
+   {
+    "processFor": "Approval",
+    "tenderdetailid": 2,
+    "procuringEntity": "NATIONAL WATER HARVESTING AND STORAGE AUTHORITY",
+    "procurementCategory": "Works",
+    "bidsubmissionenddate": "",
+    "procurementMethod": "Open Tender",
+    "tenderrefno": "NWHSA/914/0176/2026-27",
+    "bidsubmissionstartdate": "03/12/2026 19:00:00",
+    "totalCount": 904,
+    "tendertitle": "NO DEADLINE TENDER"
+   }
+  ]
+ }
+}

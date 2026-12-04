@@ -32,6 +32,7 @@ import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchJobInRwanda, fetchJobInRwandaConsultancies } from './sources/jobinrwanda.js';
 import { fetchGreatUgandaJobs } from './sources/greatugandajobs.js';
+import { fetchKenyaEgp } from './sources/kenya_egp.js';
 import { verifyFundsForNgos, verifyWebRadarFundsForNgos, isCallPost, isCallLead } from './sources/fundsforngos_verify.js';
 import { computeStaleSources, computeSilentZeros, STALE_HOURS, SILENT_ZERO_RUNS } from './stale.js';
 
@@ -51,6 +52,8 @@ const SOURCES = [
   ['Rwanda Umucyo (e-Procurement)', fetchRwandaUmucyo],
   ['Ethiopia e-GP (PPA)', fetchEthiopiaEgp],
   ['Kenya PPIP', fetchKenyaTenders],
+  // Kenya's national e-GP (Treasury): where most Kenyan public tenders now run; open-competition methods only.
+  ['Kenya e-GP (Treasury)', fetchKenyaEgp],
   ['Web Radar', fetchWebRadar],
   ['AECF (Africa Enterprise Challenge Fund)', fetchAecf],
   // ReliefWeb blocks GitHub runner IPs; falls back to data/relay/reliefweb.json pushed from hxxdini's Mac
