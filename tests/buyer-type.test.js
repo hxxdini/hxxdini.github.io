@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { buyerType, classifyBuyerName, BUYER_TYPES } from '../src/buyer-type.js';
+import { buyerType, classifyBuyerName, BUYER_TYPES, buyerPagesForRow } from '../src/buyer-type.js';
 
 // Single-buyer sources are labelled by source, whatever the funder says.
 assert.deepEqual(buyerType({ source: 'Uganda eGP (PPDA)', funder: 'Arua City Council' }), { key: 'government', label: 'Government' });
@@ -71,4 +71,23 @@ console.log('buyer-type: ok');
   assert.equal(groups[0].key, 'ngo');
   assert.equal(buyerCountryGroups(rows, (r) => r.countries, 1).find((g) => g.country === 'Kenya').title, 'Private company tenders in Kenya');
   assert.equal(buyerPageSlug('ngo', 'rwanda'), 'tenders/buyer-ngo-rwanda.html');
+}
+
+// Lead pages link to the buyer pages that list them.
+{
+  const a = { id: 'a', type: 'tender' }, b = { id: 'b', type: 'tender' }, c = { id: 'c', type: 'tender' };
+  const groups = [
+    { key: 'ngo', country: 'Uganda', title: 'NGO tenders in Uganda', rows: [a, b, c] },
+    { key: 'private', country: 'Kenya', title: 'Private company tenders in Kenya', rows: [a, c, b] },
+    { key: 'donor', country: 'DR Congo', title: 'UN and donor tenders in DR Congo', rows: [b, c] },
+  ];
+  const slugOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  assert.deepEqual(buyerPagesForRow(a, groups, slugOf), [
+    { path: 'tenders/buyer-ngo-uganda.html', title: 'More NGO tenders in Uganda', count: 3 },
+    { path: 'tenders/buyer-private-kenya.html', title: 'More private company tenders in Kenya', count: 3 },
+  ]);
+  assert.equal(buyerPagesForRow(b, groups, slugOf)[2].title, 'More UN and donor tenders in DR Congo');
+  assert.deepEqual(buyerPagesForRow({ id: 'a', type: 'grant' }, groups, slugOf), []);
+  assert.deepEqual(buyerPagesForRow({ id: 'z', type: 'tender' }, groups, slugOf), []);
+  assert.deepEqual(buyerPagesForRow(a, [{ key: 'ngo', country: 'Rwanda', title: 'NGO tenders in Rwanda', rows: [a] }], slugOf), []);
 }

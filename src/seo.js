@@ -7,7 +7,7 @@ import { PICKER_CSS, tenderPickerHtml } from './tender-picker.js';
 import { CONTACT, PRICES, channelLink, whatsappLink } from './config.js';
 import { externalLinksNewTab } from './external-links.js';
 import { UGANDA_DISTRICTS, districtSlug } from './uganda-districts.js';
-import { buyerType, buyerCountryGroups, buyerPageSlug } from './buyer-type.js';
+import { buyerType, buyerCountryGroups, buyerPageSlug, buyerPagesForRow } from './buyer-type.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -95,6 +95,23 @@ function write(relative, content) {
   fs.writeFileSync(output, relative.endsWith('.html') ? externalLinksNewTab(content) : content);
 }
 
+// "More like this" on tender lead pages: the category × country and buyer ×
+// country pages that list this tender, when they hold other open tenders too.
+function relatedTenderLinks(row) {
+  if (row.type !== 'tender') return '';
+  const category = detectTenderCategory(row.title, row.summary);
+  const label = tenderCategoryLabel(category);
+  const links = [];
+  for (const country of new Set(JSON.parse(row.countries ?? '[]').map(countryName))) {
+    if (!country || country === 'Africa' || category === 'other') continue;
+    if ((tenderGroups.get(`${category}|${country}`)?.length ?? 0) > 1) {
+      links.push([`tenders/${slug(category)}-${slug(country)}.html`, `More ${label.toLowerCase()} tenders in ${country}`]);
+    }
+  }
+  for (const page of buyerPagesForRow(row, buyerGroups, slug)) links.push([page.path, page.title]);
+  return links.length ? `<p class="notice">${links.map(([href, text]) => `<a href="/${href}">${escapeHtml(text)}</a>`).join(' · ')}</p>` : '';
+}
+
 function leadPage(row) {
   const relative = leadPath(row.id);
   const canonical = `${BASE}/${relative}`;
@@ -116,7 +133,7 @@ function leadPage(row) {
     ['Countries', countries.join(', ') || 'Regional / not specified'],
     ...(row.district ? [['District', `${row.district} District${row.region && row.region !== row.district ? `, ${row.region}` : ''}`]] : []),
   ];
-  const main = `<article class="panel"><dl class="details">${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl><h2>About this opportunity</h2><p>${escapeHtml(description)}</p>${eligibility.length ? `<p class="notice">Eligibility labels: ${escapeHtml(eligibility.join(', '))}. Confirm with the source.</p>` : ''}${documents.length ? `<h2>Call documents</h2><ul class="docs">${documents.map((doc) => `<li><a href="${escapeHtml(safeUrl(doc.url))}" rel="noopener noreferrer">${escapeHtml(doc.label || 'Document')}</a></li>`).join('')}</ul>` : ''}<p class="actions">${official ? `<a class="cta" href="${escapeHtml(official)}" rel="noopener noreferrer">Official call ↗</a>` : ''}${source ? `<a class="${official ? 'cta ghost' : 'cta'}" href="${escapeHtml(source)}" rel="noopener noreferrer">View source listing ↗</a>` : ''}</p>${!official && !source ? '<p class="notice">Source link unavailable; verify before applying.</p>' : ''}${row.verified_at ? `<p class="notice">Checked ${escapeHtml(row.verified_at.slice(0, 10))}: BidRadar read the full call text${official ? ' and found the funder\'s own page' : ''}. Still confirm details with the funder before applying.</p>` : ''}${row.district ? `<p class="notice">Procuring entity is in ${escapeHtml(row.district)} District. <a href="/${districtPath(row.district)}">More tenders in ${escapeHtml(row.district)}</a></p>` : ''}<p class="notice">Source: ${escapeHtml(row.source)}. BidRadar links to the source listing; it does not accept applications.</p></article>${helpBox(row)}`;
+  const main = `<article class="panel"><dl class="details">${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl><h2>About this opportunity</h2><p>${escapeHtml(description)}</p>${eligibility.length ? `<p class="notice">Eligibility labels: ${escapeHtml(eligibility.join(', '))}. Confirm with the source.</p>` : ''}${documents.length ? `<h2>Call documents</h2><ul class="docs">${documents.map((doc) => `<li><a href="${escapeHtml(safeUrl(doc.url))}" rel="noopener noreferrer">${escapeHtml(doc.label || 'Document')}</a></li>`).join('')}</ul>` : ''}<p class="actions">${official ? `<a class="cta" href="${escapeHtml(official)}" rel="noopener noreferrer">Official call ↗</a>` : ''}${source ? `<a class="${official ? 'cta ghost' : 'cta'}" href="${escapeHtml(source)}" rel="noopener noreferrer">View source listing ↗</a>` : ''}</p>${!official && !source ? '<p class="notice">Source link unavailable; verify before applying.</p>' : ''}${row.verified_at ? `<p class="notice">Checked ${escapeHtml(row.verified_at.slice(0, 10))}: BidRadar read the full call text${official ? ' and found the funder\'s own page' : ''}. Still confirm details with the funder before applying.</p>` : ''}${row.district ? `<p class="notice">Procuring entity is in ${escapeHtml(row.district)} District. <a href="/${districtPath(row.district)}">More tenders in ${escapeHtml(row.district)}</a></p>` : ''}${relatedTenderLinks(row)}<p class="notice">Source: ${escapeHtml(row.source)}. BidRadar links to the source listing; it does not accept applications.</p></article>${helpBox(row)}`;
   write(relative, document({ title: row.title, description, canonical,
     structured: jsonLd(row, canonical, description), body: {
       hero: `<span class="eyebrow">${escapeHtml(singular[row.type] ?? 'Opportunity')} · ${escapeHtml(row.source)}</span><h1>${escapeHtml(row.title)}</h1><p>${escapeHtml(row.funder || row.source)}</p>`, main,
@@ -148,6 +165,20 @@ const districtTotals = db.prepare(`SELECT district, region, COUNT(*) total FROM 
   WHERE district IS NOT NULL AND type = 'tender' GROUP BY district, region`).all();
 db.close();
 const live = new Set(rows.map((row) => row.id));
+const tenderGroups = new Map();
+const tenderCategoryTotals = new Map();
+for (const row of rows) {
+  if (row.type !== 'tender') continue;
+  const category = detectTenderCategory(row.title, row.summary);
+  tenderCategoryTotals.set(category, (tenderCategoryTotals.get(category) ?? 0) + 1);
+  for (const country of new Set(JSON.parse(row.countries ?? '[]').map(countryName))) {
+    if (!country || country === 'Africa') continue;
+    const key = `${category}|${country}`;
+    if (!tenderGroups.has(key)) tenderGroups.set(key, []);
+    tenderGroups.get(key).push(row);
+  }
+}
+const buyerGroups = buyerCountryGroups(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName));
 const leadPaths = rows.map(leadPage);
 const leadDir = path.join(DOCS, 'lead');
 for (const file of fs.readdirSync(leadDir).filter((name) => name.endsWith('.html'))) {
@@ -200,19 +231,6 @@ for (const file of fs.readdirSync(path.join(DOCS, 'funding')).filter((name) => n
 }
 // Tender category pages: "Construction tenders in Uganda" etc. These match
 // what suppliers actually search for.
-const tenderGroups = new Map();
-const tenderCategoryTotals = new Map();
-for (const row of rows) {
-  if (row.type !== 'tender') continue;
-  const category = detectTenderCategory(row.title, row.summary);
-  tenderCategoryTotals.set(category, (tenderCategoryTotals.get(category) ?? 0) + 1);
-  for (const country of new Set(JSON.parse(row.countries ?? '[]').map(countryName))) {
-    if (!country || country === 'Africa') continue;
-    const key = `${category}|${country}`;
-    if (!tenderGroups.has(key)) tenderGroups.set(key, []);
-    tenderGroups.get(key).push(row);
-  }
-}
 const tenderPaths = [];
 const tenderLinks = new Map();
 const pickerData = { generatedAt: new Date().toISOString(), countries: {} };
@@ -230,7 +248,7 @@ for (const list of Object.values(pickerData.countries)) list.sort((a, b) => (a.k
 write('tenders/pages.json', `${JSON.stringify(pickerData)}\n`);
 // Buyer × country pages: "NGO tenders in Uganda", "Private company tenders in Kenya".
 const buyerLinks = new Map();
-for (const group of buyerCountryGroups(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName))) {
+for (const group of buyerGroups) {
   const relative = buyerPageSlug(group.key, slug(group.country));
   tenderPaths.push(landingPage(relative, group.title, group.rows,
     `Open ${group.title.charAt(0).toLowerCase()}${group.title.slice(1)}, refreshed every four hours. The buyer type is worked out from the source or the buyer's name and is a discovery hint; always read the full notice.`));

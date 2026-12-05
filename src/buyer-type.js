@@ -107,3 +107,13 @@ export function buyerCountryGroups(rows, countriesOf, min = BUYER_PAGE_MIN) {
   return [...groups.values()].filter((g) => g.rows.length >= min)
     .sort((a, b) => a.country.localeCompare(b.country) || order.indexOf(a.key) - order.indexOf(b.key));
 }
+
+// Lead page → the buyer × country pages that list it ("More NGO tenders in
+// Uganda"), so lead pages pass link weight to the buyer pages. groups come from
+// buyerCountryGroups; slugOf(country) -> URL slug. Only pages with at least one
+// other open tender are returned (a page holding just this lead adds nothing).
+export function buyerPagesForRow(row, groups, slugOf) {
+  if (row?.type !== 'tender') return [];
+  return groups.filter((g) => g.rows.length > 1 && g.rows.some((r) => r.id === row.id))
+    .map((g) => ({ path: buyerPageSlug(g.key, slugOf(g.country)), title: `More ${/^[A-Z][a-z]/.test(g.title) ? g.title.charAt(0).toLowerCase() + g.title.slice(1) : g.title}`, count: g.rows.length }));
+}
