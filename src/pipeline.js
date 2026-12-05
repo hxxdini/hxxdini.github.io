@@ -32,6 +32,7 @@ import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchJobInRwanda, fetchJobInRwandaConsultancies } from './sources/jobinrwanda.js';
 import { fetchGreatUgandaJobs } from './sources/greatugandajobs.js';
+import { fetchMediacongo } from './sources/mediacongo.js';
 import { fetchKenyaEgp } from './sources/kenya_egp.js';
 import { verifyFundsForNgos, verifyWebRadarFundsForNgos, isCallPost, isCallLead } from './sources/fundsforngos_verify.js';
 import { computeStaleSources, computeSilentZeros, STALE_HOURS, SILENT_ZERO_RUNS } from './stale.js';
@@ -80,6 +81,8 @@ const SOURCES = [
   ['Job in Rwanda consultancies', fetchJobInRwandaConsultancies],
   // Uganda newspaper tender reposts: schools, churches, NGOs, parastatals.
   ['Great Uganda Jobs tenders', fetchGreatUgandaJobs],
+  // DR Congo tender board (ministries, project units, state firms, banks, NGOs); deadline only in scanned adverts.
+  ['Mediacongo tenders (DR Congo)', fetchMediacongo],
 ];
 
 const db = openDb();
