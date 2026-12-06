@@ -1,5 +1,5 @@
 import { makeId, enrich, stripHtml, canonicalCountries } from '../normalize.js';
-import { fetchRetry } from '../http.js';
+import { fetchRetry, httpStatusError } from '../http.js';
 
 // Danish Refugee Council (DRC) public tender portal: an international NGO that
 // buys goods, works and consultancies across East Africa (Kenya, Somalia, South
@@ -62,6 +62,10 @@ export function parseDrcTenders(html, today = new Date().toISOString().slice(0, 
 
 export async function fetchDrc() {
   const res = await fetchRetry(LIST_URL, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BidRadar/0.1)' } }, { timeoutMs: 60000 });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  // Since 2026-12-06 drc.ngo serves Cloudflare's managed challenge to every
+  // client on every path (robots.txt, feeds and wp-json included), so there is
+  // no side door. We don't solve challenges; the run log names the wall and
+  // the open records stay until their deadlines pass.
+  if (!res.ok) throw httpStatusError(res.status, await res.text().catch(() => ''));
   return parseDrcTenders(await res.text());
 }

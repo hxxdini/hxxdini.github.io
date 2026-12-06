@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { parseDrcTenders } from '../src/sources/drc.js';
+import { httpStatusError } from '../src/http.js';
 
 const item = (title, country, deadline, status = 'current') => `<article class="tenderList__item" data-title="${title.toLowerCase()}" data-country="${country}" data-published="20261020" data-deadline="${deadline}" data-status="${status}"> <span class="tenderList__item__title">${title}</span> <a class="casper" href="/en/tenders/${deadline}-${status}/"></a> </article>`;
 const html = [
@@ -16,4 +17,10 @@ assert.equal(rows[0].deadline, '2026-11-09');
 assert.deepEqual(rows[0].countries, ['South Sudan']); // "DRC" is the NGO, not DR Congo
 assert.equal(rows[0].url, 'https://drc.ngo/en/tenders/20261109-current/');
 assert.throws(() => parseDrcTenders('<html></html>'), /no tender list/);
+
+// 2026-12-06: drc.ngo went behind Cloudflare's managed challenge site-wide.
+const WALL = `<!DOCTYPE html><html><head><title>Just a moment...</title></head><body><script>window._cf_chl_opt = {cType: 'managed',cZone: 'drc.ngo'};</script></body></html>`;
+assert.match(httpStatusError(403, WALL).message, /^HTTP 403 Cloudflare bot challenge/);
+assert.equal(httpStatusError(403, '<html><title>403 Forbidden</title></html>').message, 'HTTP 403');
+assert.equal(httpStatusError(500).message, 'HTTP 500');
 console.log('drc tests passed');

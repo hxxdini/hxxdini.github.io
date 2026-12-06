@@ -27,6 +27,13 @@ export function isBotChallenge(status, body = '') {
   return /cf_chl_opt|challenge-platform|<title>Just a moment\.\.\.<\/title>/i.test(body);
 }
 
+// Error for a non-OK response that names a Cloudflare wall plainly, so the run
+// log says "bot challenge" instead of a bare 403 (DRC joined Amref 2026-12-06).
+export function httpStatusError(status, body = '') {
+  if (isBotChallenge(status, body)) return new Error(`HTTP ${status} Cloudflare bot challenge (site-wide, not a layout change)`);
+  return new Error(`HTTP ${status}`);
+}
+
 export async function fetchRetry(url, options = {}, { retries = 3, backoffMs = 2000, timeoutMs = 45000 } = {}) {
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {

@@ -1,5 +1,5 @@
 import { makeId, enrich, stripHtml, canonicalCountries, extractDeadline } from '../normalize.js';
-import { fetchRetry, isBotChallenge } from '../http.js';
+import { fetchRetry, httpStatusError } from '../http.js';
 
 // Amref Health Africa is the largest Africa-based health NGO, headquartered in
 // Nairobi with country offices in Kenya, Uganda, Tanzania, Ethiopia and South
@@ -120,8 +120,7 @@ async function fetchText(url, timeoutMs = 20000, retries = 1) {
     // non-browser client (and to headless Chromium). Say so plainly; earlier
     // records stay in the DB until their deadlines pass. Tenderyetu
     // republishes some Amref Kenya newspaper adverts (none open on 11-30).
-    if (isBotChallenge(res.status, body)) throw new Error(`HTTP ${res.status} Cloudflare bot challenge (site-wide, not a layout change)`);
-    throw new Error(`HTTP ${res.status}`);
+    throw httpStatusError(res.status, body);
   }
   return res.text();
 }
