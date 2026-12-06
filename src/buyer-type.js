@@ -37,6 +37,8 @@ const BY_SOURCE = {
   'GOAL Global': 'ngo',
   'Amref Health Africa': 'ngo',
   'Welthungerhilfe': 'ngo',
+  // Non-profit CGIAR research centre.
+  'ILRI (International Livestock Research Institute)': 'ngo',
 };
 
 const SOURCE_LABELS = { 'World Bank Procurement': 'Government (World Bank-financed)' };

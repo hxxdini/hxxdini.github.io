@@ -29,6 +29,7 @@ import { fetchAfricanUnion } from './sources/african_union.js';
 import { fetchTanzaniaNest } from './sources/tanzania_nest.js';
 import { fetchSomaliJobs } from './sources/somalijobs.js';
 import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
+import { fetchIlri } from './sources/ilri.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchJobInRwanda, fetchJobInRwandaConsultancies } from './sources/jobinrwanda.js';
 import { fetchGreatUgandaJobs } from './sources/greatugandajobs.js';
@@ -83,6 +84,8 @@ const SOURCES = [
   ['Great Uganda Jobs tenders', fetchGreatUgandaJobs],
   // DR Congo tender board (ministries, project units, state firms, banks, NGOs); deadline only in scanned adverts.
   ['Mediacongo tenders (DR Congo)', fetchMediacongo],
+  // CGIAR livestock research centre (Nairobi HQ + Addis Ababa campus); Drupal table, plain HTTP.
+  ['ILRI (International Livestock Research Institute)', fetchIlri],
 ];
 
 const db = openDb();
