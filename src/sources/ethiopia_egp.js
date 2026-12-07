@@ -4,16 +4,21 @@ import { fetchRetry } from '../http.js';
 
 // Ethiopia Electronic Government Procurement (e-GP, Federal Public Procurement and
 // Property Authority). Public, no login. The portal's own "all active tenders" list
-// (egp.gov.et/egp/bids/all) is backed by this JSON endpoint; it is not a documented
-// API, so parse defensively and throw on shape changes.
+// (production.egp.gov.et/egp/bids/all) is backed by this JSON endpoint; it is not a
+// documented API, so parse defensively and throw on shape changes.
+// Host: since 2026-12-07 the bare egp.gov.et serves a certificate for
+// production.egp.gov.et only (curl 60 / browser warning), and ppa.gov.et links the
+// production host, so both the API and the public link use it.
 // Pages are capped at 50 items server-side whatever `top` says.
 // Items are packages; each carries one or more lots in `result`.
 // Per-lot detail pages load through an endpoint that returns nothing anonymously, so
 // leads link to the public list and quote the procurement reference to search for.
-const API = 'https://egp.gov.et/po-gw/cms-v2/api/sourcing/get-grouped-sourcing';
-export const LIST_URL = 'https://egp.gov.et/egp/bids/all';
-// egp.gov.et sends only its leaf certificate; clients without emSign SSL CA - G1 cached
-// (e.g. GitHub's Linux runner) can't build the chain. Ship the public intermediate.
+export const HOST = 'https://production.egp.gov.et';
+const API = `${HOST}/po-gw/cms-v2/api/sourcing/get-grouped-sourcing`;
+export const LIST_URL = `${HOST}/egp/bids/all`;
+// The old egp.gov.et cert sent only its leaf (emSign SSL CA - G1 missing on GitHub's
+// runners). The production host now sends a full Let's Encrypt chain (YE1 -> Root YE ->
+// cross-signed to ISRG Root X1); keep the extra intermediate in case they swap back.
 const EXTRA_CA = fileURLToPath(new URL('../certs/emsign-ssl-ca-g1.pem', import.meta.url));
 const PAGE = 50;
 const MAX_PAGES = 40;

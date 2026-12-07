@@ -56,6 +56,8 @@ export function openDb() {
   for (const name of ['district', 'region']) {
     if (!columns.has(name)) db.exec(`ALTER TABLE opportunities ADD COLUMN ${name} TEXT`);
   }
+  rewriteMovedHosts(db);
+
   const unlabelled = db.prepare(`
     SELECT id, raw, summary FROM opportunities
     WHERE source LIKE 'Uganda %' AND district IS NULL
@@ -82,6 +84,20 @@ export function openDb() {
   }
 
   return db;
+}
+
+// Sources whose public host moved. Upserts don't touch `url`, so rows stored before the
+// move would keep linking to the dead host; rewrite them once on open (idempotent).
+export const MOVED_HOSTS = [
+  // 2026-12-07: bare egp.gov.et now serves a production.egp.gov.et-only certificate.
+  ['https://egp.gov.et/', 'https://production.egp.gov.et/'],
+];
+
+export function rewriteMovedHosts(db, moves = MOVED_HOSTS) {
+  let changed = 0;
+  const update = db.prepare(`UPDATE opportunities SET url = ? || substr(url, ?) WHERE substr(url, 1, ?) = ?`);
+  for (const [from, to] of moves) changed += Number(update.run(to, from.length + 1, from.length, from).changes);
+  return changed;
 }
 
 export function upsertOpportunity(db, o) {
