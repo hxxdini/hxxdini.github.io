@@ -64,8 +64,18 @@ export function classifyBuyerName(name) {
   return null;
 }
 
+// AFD dgMarket notices are issued by the borrower's agencies (NWSC, TANESCO,
+// Rwanda Polytechnic...), like World Bank ones; when AFD buys for itself the
+// funder is AFD and it's a donor tender.
+const AFD_SOURCE = 'AFD (French Development Agency) tenders';
+function afdBuyerType(row) {
+  if (/Agence Fran[cç]aise de D[eé]veloppement|\bAFD\b/i.test(row?.funder ?? '')) return { key: 'donor', label: BUYER_TYPES.donor };
+  return { key: 'government', label: 'Government (AFD-financed)' };
+}
+
 // row needs { source, funder }. Returns { key, label } or null.
 export function buyerType(row) {
+  if (row?.source === AFD_SOURCE) return afdBuyerType(row);
   const key = BY_SOURCE[row?.source] ?? classifyBuyerName(row?.funder);
   if (!key) return null;
   return { key, label: SOURCE_LABELS[row.source] ?? BUYER_TYPES[key] };

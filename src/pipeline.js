@@ -30,6 +30,7 @@ import { fetchTanzaniaNest } from './sources/tanzania_nest.js';
 import { fetchSomaliJobs } from './sources/somalijobs.js';
 import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchIlri } from './sources/ilri.js';
+import { fetchAfd } from './sources/afd.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchJobInRwanda, fetchJobInRwandaConsultancies } from './sources/jobinrwanda.js';
 import { fetchGreatUgandaJobs } from './sources/greatugandajobs.js';
@@ -86,6 +87,8 @@ const SOURCES = [
   ['Mediacongo tenders (DR Congo)', fetchMediacongo],
   // CGIAR livestock research centre (Nairobi HQ + Addis Ababa campus); Drupal table, plain HTTP.
   ['ILRI (International Livestock Research Institute)', fetchIlri],
+  // AFD-financed project tenders (NWSC, TANESCO, Rwanda Polytechnic...) on AFD's dgMarket; anonymous session handshake, plain HTTP.
+  ['AFD (French Development Agency) tenders', fetchAfd],
 ];
 
 const db = openDb();

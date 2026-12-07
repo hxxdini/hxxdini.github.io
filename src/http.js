@@ -93,7 +93,8 @@ async function curlFetch(url, options, timeoutMs) {
     const headers = await readFile(headerFile, 'utf8').catch(() => '');
     const lastResponse = headers.split(/\r?\n\r?\n/).filter((block) => /^HTTP\//.test(block)).at(-1) ?? '';
     const cookies = [...lastResponse.matchAll(/^set-cookie:\s*([^\r\n]+)/gim)].map((match) => match[1]);
-    return makeRes(status, raw, cookies);
+    const location = lastResponse.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim() ?? null;
+    return makeRes(status, raw, cookies, location);
   } finally {
     rm(dir, { recursive: true, force: true }).catch(() => {});
   }
@@ -134,14 +135,17 @@ async function nativeFetch(url, options, timeoutMs) {
   }
   const res = await fetch(url, opts);
   const raw = await res.text();
-  return makeRes(res.status, raw, res.headers.getSetCookie());
+  return makeRes(res.status, raw, res.headers.getSetCookie(), res.headers.get('location'));
 }
 
-function makeRes(status, raw, cookies = []) {
+// `location` is the Location header of a 3xx (curl doesn't follow redirects),
+// for sources that walk a redirect handshake themselves (AFD dgMarket).
+function makeRes(status, raw, cookies = [], location = null) {
   return {
     status,
     ok: status >= 200 && status < 300,
     cookies,
+    location,
     text: async () => raw,
     json: async () => JSON.parse(raw),
   };
