@@ -31,6 +31,8 @@ import { fetchSomaliJobs } from './sources/somalijobs.js';
 import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchIlri } from './sources/ilri.js';
 import { fetchAfd } from './sources/afd.js';
+import { fetchIcpac } from './sources/icpac.js';
+import { fetchLuxdev } from './sources/luxdev.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchJobInRwanda, fetchJobInRwandaConsultancies } from './sources/jobinrwanda.js';
 import { fetchGreatUgandaJobs } from './sources/greatugandajobs.js';
@@ -89,6 +91,10 @@ const SOURCES = [
   ['ILRI (International Livestock Research Institute)', fetchIlri],
   // AFD-financed project tenders (NWSC, TANESCO, Rwanda Polytechnic...) on AFD's dgMarket; anonymous session handshake, plain HTTP.
   ['AFD (French Development Agency) tenders', fetchAfd],
+  // IGAD's climate centre in Nairobi: consultants, IT, equipment for regional donor projects; plain HTTP.
+  ['ICPAC (IGAD Climate Prediction and Applications Centre)', fetchIcpac],
+  // Luxembourg aid agency's own tenders for its Rwanda programme (RWA030); Drupal cards, plain HTTP.
+  ['LuxDev (Luxembourg Development Cooperation Agency)', fetchLuxdev],
 ];
 
 const db = openDb();

@@ -39,6 +39,10 @@ const BY_SOURCE = {
   'Welthungerhilfe': 'ngo',
   // Non-profit CGIAR research centre.
   'ILRI (International Livestock Research Institute)': 'ngo',
+  // IGAD's regional climate centre (Nairobi).
+  'ICPAC (IGAD Climate Prediction and Applications Centre)': 'regional',
+  // Luxembourg's bilateral aid agency buying for its own programmes (Rwanda).
+  'LuxDev (Luxembourg Development Cooperation Agency)': 'donor',
 };
 
 const SOURCE_LABELS = { 'World Bank Procurement': 'Government (World Bank-financed)' };
