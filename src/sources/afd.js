@@ -104,6 +104,14 @@ export function parseAfdDetail(html) {
   };
 }
 
+// A list page in the normal dgMarket chrome ("View notices" title) with no
+// notice table: the pager can advertise a page past the end when the list
+// shrinks (2026-12-08: page 7 held 1 row and Next pointed at an empty page 8),
+// so that page means "end of list", not a layout change.
+export function isEmptyAfdPage(html) {
+  return !/<table[^>]*id="notice"/.test(html) && /<title>[\s\S]*?View[\s\S]*?notices[\s\S]*?dgMarket[\s\S]*?<\/title>/i.test(html);
+}
+
 export const hasNextPage = (html) => /selPageNumber=\d+"[^>]*>\s*Next\s*</.test(html);
 
 // "UGANDA - National Water and Sewerage Corporation" → the agency name;
@@ -190,7 +198,17 @@ export async function fetchAfd({ today = new Date().toISOString().slice(0, 10) }
       partial = `page ${page}: ${e.message}`;
       break;
     }
-    const pageRows = parseAfdList(html);
+    // Past page 1, an empty page ends the list and any other parse failure
+    // keeps what we have (partial) instead of failing the whole source.
+    if (page > 1 && isEmptyAfdPage(html)) break;
+    let pageRows;
+    try {
+      pageRows = parseAfdList(html);
+    } catch (e) {
+      if (page === 1) throw e;
+      partial = `page ${page}: ${e.message}`;
+      break;
+    }
     for (const r of pageRows) rows.set(r.id, r);
     // Pages can hold fewer than 20 rows mid-list (page 4 had 19 on 2026-12-07),
     // so only the Next link decides.

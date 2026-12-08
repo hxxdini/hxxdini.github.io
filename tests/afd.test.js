@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  parseAfdDate, afdCountry, parseAfdList, openEaRows, hasNextPage, parseAfdDetail, cleanAfdBuyer, toAfdRecord,
+  parseAfdDate, afdCountry, parseAfdList, openEaRows, hasNextPage, isEmptyAfdPage, parseAfdDetail, cleanAfdBuyer, toAfdRecord,
 } from '../src/sources/afd.js';
 import { buyerType } from '../src/buyer-type.js';
 
@@ -72,3 +72,12 @@ assert.equal(buyerType(noBuyer).key, 'government');
 
 assert.throws(() => parseAfdList('<html></html>'), /notice table not found/);
 console.log('afd tests passed');
+
+// 2026-12-08: the pager pointed past the end (page 8 rendered no table) and the
+// whole source failed. An empty page in the normal chrome is the end of the list.
+const empty = fx('afd-list-empty.html');
+assert.equal(isEmptyAfdPage(empty), true);
+assert.equal(hasNextPage(empty), false);
+assert.equal(isEmptyAfdPage(fx('afd-list-p1.html')), false);
+assert.equal(isEmptyAfdPage('<html><title>Attention Required! | Cloudflare</title></html>'), false);
+assert.throws(() => parseAfdList(empty), /notice table not found/);
