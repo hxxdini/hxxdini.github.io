@@ -8,6 +8,7 @@ import { CONTACT, PRICES, channelLink, whatsappLink } from './config.js';
 import { externalLinksNewTab } from './external-links.js';
 import { UGANDA_DISTRICTS, districtSlug } from './uganda-districts.js';
 import { buyerType, buyerCountryGroups, buyerPageSlug, buyerPagesForRow } from './buyer-type.js';
+import { slug, tenderCategoryGroups, tenderCategoryPath } from './browse-links.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -43,10 +44,6 @@ function safeUrl(value) {
   } catch { return null; }
 }
 
-function slug(value) {
-  return String(value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-}
 
 function countryName(value) {
   return canonicalCountry(value);
@@ -165,18 +162,12 @@ const districtTotals = db.prepare(`SELECT district, region, COUNT(*) total FROM 
   WHERE district IS NOT NULL AND type = 'tender' GROUP BY district, region`).all();
 db.close();
 const live = new Set(rows.map((row) => row.id));
-const tenderGroups = new Map();
+const tenderGroups = tenderCategoryGroups(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName));
 const tenderCategoryTotals = new Map();
 for (const row of rows) {
   if (row.type !== 'tender') continue;
   const category = detectTenderCategory(row.title, row.summary);
   tenderCategoryTotals.set(category, (tenderCategoryTotals.get(category) ?? 0) + 1);
-  for (const country of new Set(JSON.parse(row.countries ?? '[]').map(countryName))) {
-    if (!country || country === 'Africa') continue;
-    const key = `${category}|${country}`;
-    if (!tenderGroups.has(key)) tenderGroups.set(key, []);
-    tenderGroups.get(key).push(row);
-  }
 }
 const buyerGroups = buyerCountryGroups(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName));
 const leadPaths = rows.map(leadPage);
@@ -237,7 +228,7 @@ const pickerData = { generatedAt: new Date().toISOString(), countries: {} };
 for (const [key, group] of [...tenderGroups].sort((a, b) => a[0].localeCompare(b[0]))) {
   const [category, country] = key.split('|');
   const label = tenderCategoryLabel(category);
-  const relative = `tenders/${slug(category)}-${slug(country)}.html`;
+  const relative = tenderCategoryPath(category, country);
   tenderPaths.push(landingPage(relative, `${label} tenders in ${country}`, group,
     `Open ${label.toLowerCase()} tenders in ${country}, collected from official procurement portals and agencies and refreshed every four hours. Categories are assigned automatically from the tender title; always read the full notice.`));
   if (!tenderLinks.has(country)) tenderLinks.set(country, []);

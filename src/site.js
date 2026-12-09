@@ -13,13 +13,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { buyerType, BUYER_TYPES } from './buyer-type.js';
+import { canonicalCountry } from './normalize.js';
+import { homeBrowseLinks } from './browse-links.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const today = new Date().toISOString().slice(0, 10);
 const db = openDb();
 
 const rows = db.prepare(`
-  SELECT id, title, url, funder, source, type, deadline, countries, sectors, amount, first_seen,
+  SELECT id, title, summary, url, funder, source, type, deadline, countries, sectors, amount, first_seen,
          applicant_type, school_eligible_uganda, official_url, verify_status, district
   FROM opportunities
   WHERE ea_relevant = 1
@@ -36,6 +38,13 @@ const items = rows.map((r) => ({
   o: r.official_url ?? null, v: r.verify_status ?? null, di: r.district ?? null,
   b: buyerType(r)?.key ?? null,
 }));
+
+// Crawlable links to the tender category and buyer pages (the picker above is
+// JS-only, so without these the home page passes no link weight to them).
+const escHtml = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const browse = homeBrowseLinks(rows, (r) => JSON.parse(r.countries ?? '[]').map(canonicalCountry));
+const linkList = (list) => list.map((l) => `<a href="./${l.href}">${escHtml(l.label)} <span>${l.count}</span></a>`).join('');
+const browseHtml = browse.length ? `<style>.browse{margin:0 0 22px}.browse h2{font-size:18px;margin:0 0 10px}.browse-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.browse-grid section{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff)}.browse-grid h3{font-size:15px;margin:0 0 8px}.browse-grid h3 a{color:inherit}.browse-grid p{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.browse-grid p a span{color:var(--muted)}.browse-grid small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin:6px 0 2px}</style><section class="browse" aria-labelledby="browse-title"><h2 id="browse-title">Browse open tenders</h2><div class="browse-grid">${browse.map((c) => `<section><h3>${escHtml(c.country)} · ${c.total} open</h3>${c.categories.length ? `<small>By category</small><p>${linkList(c.categories)}</p>` : ''}${c.buyers.length ? `<small>By buyer</small><p>${linkList(c.buyers)}</p>` : ''}</section>`).join('')}</div><p><a href="./tenders/index.html">Every category and country →</a> · <a href="./tenders/uganda/index.html">Uganda by district →</a></p></section>` : '';
 
 const nSources = db.prepare('SELECT COUNT(DISTINCT source) c FROM opportunities').get().c;
 const nTotal = db.prepare('SELECT COUNT(*) c FROM opportunities').get().c;
@@ -336,6 +345,7 @@ const html = `<title>BidRadar EA — Open tenders across East Africa</title>
   <style>${PICKER_CSS}</style>${tenderPickerHtml()}
   <style>.svc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}.svc a{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);color:inherit;text-decoration:none}.svc a:hover{border-color:#82b39f}.svc b{display:block;font-size:16px;margin-bottom:3px}.svc span{color:var(--muted);font-size:13px}@media(max-width:640px){.svc{grid-template-columns:1fr}}</style>
   <div class="svc"><a href="${channelLink}" rel="noopener"><b>📲 Free daily alerts on Telegram</b><span>New tenders every morning at 7:30 · @${CONTACT.telegramChannel}</span></a><a href="./bid-desk.html"><b>✍️ Need help to win a bid?</b><span>Bid Desk checks or prepares your bid · WhatsApp ${CONTACT.phoneDisplay}</span></a></div>
+  ${browseHtml}
   <div class="rail-head">
     <p class="section-kicker">Closing within 7 days</p>
   </div>
