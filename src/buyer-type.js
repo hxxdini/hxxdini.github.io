@@ -43,6 +43,8 @@ const BY_SOURCE = {
   'ICPAC (IGAD Climate Prediction and Applications Centre)': 'regional',
   // Luxembourg's bilateral aid agency buying for its own programmes (Rwanda).
   'LuxDev (Luxembourg Development Cooperation Agency)': 'donor',
+  // German development agency's own international tenders (ausschreibungen.giz.de).
+  'GIZ (German development agency) tenders': 'donor',
 };
 
 const SOURCE_LABELS = { 'World Bank Procurement': 'Government (World Bank-financed)' };

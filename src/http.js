@@ -89,7 +89,10 @@ async function curlFetch(url, options, timeoutMs) {
     const { stdout } = await exec('curl', args, { maxBuffer: 64 * 1024 * 1024 });
     const status = Number(stdout.trim());
     if (!status) throw new Error(`curl gave no status for ${url}`);
-    const raw = await readFile(bodyFile, 'utf8').catch(() => '');
+    // options.charset: for legacy pages served as ISO-8859-1/windows-1252 (GIZ).
+    const raw = options.charset
+      ? await readFile(bodyFile).then((b) => new TextDecoder(options.charset).decode(b)).catch(() => '')
+      : await readFile(bodyFile, 'utf8').catch(() => '');
     const headers = await readFile(headerFile, 'utf8').catch(() => '');
     const lastResponse = headers.split(/\r?\n\r?\n/).filter((block) => /^HTTP\//.test(block)).at(-1) ?? '';
     const cookies = [...lastResponse.matchAll(/^set-cookie:\s*([^\r\n]+)/gim)].map((match) => match[1]);
@@ -123,7 +126,7 @@ function describe(label, err) {
 }
 
 async function nativeFetch(url, options, timeoutMs) {
-  const { extraCa, ...rest } = options;
+  const { extraCa, charset, ...rest } = options;
   const opts = { ...rest, signal: AbortSignal.timeout(timeoutMs) };
   if (options.form) {
     const fd = new FormData();
@@ -134,7 +137,7 @@ async function nativeFetch(url, options, timeoutMs) {
     delete opts.form;
   }
   const res = await fetch(url, opts);
-  const raw = await res.text();
+  const raw = charset ? new TextDecoder(charset).decode(await res.arrayBuffer()) : await res.text();
   return makeRes(res.status, raw, res.headers.getSetCookie(), res.headers.get('location'));
 }
 

@@ -32,6 +32,7 @@ import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchIlri } from './sources/ilri.js';
 import { fetchAfd } from './sources/afd.js';
 import { fetchIcpac } from './sources/icpac.js';
+import { fetchGiz } from './sources/giz.js';
 import { fetchLuxdev } from './sources/luxdev.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchJobInRwanda, fetchJobInRwandaConsultancies } from './sources/jobinrwanda.js';
@@ -95,6 +96,8 @@ const SOURCES = [
   ['ICPAC (IGAD Climate Prediction and Applications Centre)', fetchIcpac],
   // Luxembourg aid agency's own tenders for its Rwanda programme (RWA030); Drupal cards, plain HTTP.
   ['LuxDev (Luxembourg Development Cooperation Agency)', fetchLuxdev],
+  // GIZ's own international tenders (cosinex e-tender platform); EA country from the title only; plain HTTP, ISO-8859-1.
+  ['GIZ (German development agency) tenders', fetchGiz],
 ];
 
 const db = openDb();
