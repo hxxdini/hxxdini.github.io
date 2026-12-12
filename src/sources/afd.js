@@ -1,5 +1,5 @@
 import { makeId, enrich, stripHtml, canonicalCountry } from '../normalize.js';
-import { fetchRetry, BROWSER_UA, httpStatusError } from '../http.js';
+import { makeCookieJar, getWithCookies } from '../http.js';
 
 // AFD (Agence Française de Développement) publishes every notice for the
 // projects it finances on its dgMarket portal: the borrower's own agencies
@@ -148,44 +148,11 @@ export function toAfdRecord(row, detail = {}) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Minimal per-host cookie jar for the dgMarket session handshake.
-function makeJar() {
-  const jar = new Map(); // host -> Map(name -> value)
-  return {
-    store(url, cookies = []) {
-      const host = new URL(url).host;
-      if (!jar.has(host)) jar.set(host, new Map());
-      for (const c of cookies) {
-        const [pair] = c.split(';');
-        const i = pair.indexOf('=');
-        if (i > 0) jar.get(host).set(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
-      }
-    },
-    header(url) {
-      const m = jar.get(new URL(url).host);
-      return m ? [...m].map(([k, v]) => `${k}=${v}`).join('; ') : '';
-    },
-  };
-}
-
-async function get(url, jar) {
-  let current = url;
-  for (let hop = 0; hop < 6; hop++) {
-    const cookie = jar.header(current);
-    const res = await fetchRetry(current, { headers: { 'User-Agent': BROWSER_UA, ...(cookie ? { Cookie: cookie } : {}) } }, { timeoutMs: 45000 });
-    jar.store(current, res.cookies);
-    if (res.status >= 300 && res.status < 400 && res.location) {
-      current = new URL(res.location, current).toString();
-      continue;
-    }
-    if (!res.ok) throw httpStatusError(res.status, await res.text());
-    return res.text();
-  }
-  throw new Error('AFD dgMarket: session handshake redirect loop');
-}
+// dgMarket session handshake: shared cookie jar + redirect walker.
+const get = (url, jar) => getWithCookies(url, jar, { label: 'AFD dgMarket: session handshake', maxHops: 6 });
 
 export async function fetchAfd({ today = new Date().toISOString().slice(0, 10) } = {}) {
-  const jar = makeJar();
+  const jar = makeCookieJar();
   const rows = new Map();
   let partial = null;
   for (let page = 1; page <= MAX_PAGES; page++) {

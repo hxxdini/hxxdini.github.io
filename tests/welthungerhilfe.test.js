@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseWhhTenders, parseWhhDeadline, parseWhhCountry } from '../src/sources/welthungerhilfe.js';
+import { parseWhhTenders, parseWhhDeadline, parseWhhCountry, parseWhhOffice, parseWhhItems, resolveWhhOffices, whhRecords } from '../src/sources/welthungerhilfe.js';
 
 // Deadline: date only (the page's time part is unreliable).
 assert.equal(parseWhhDeadline('Response Deadline (CET): ­13.12.2026 11:12'), '2026-12-13');
@@ -37,5 +37,43 @@ assert.equal(parseWhhTenders(html, '2026-12-01').length, 3);
 assert.throws(() => parseWhhTenders('<html></html>'), /layout changed/);
 // Empty list container is a clean zero.
 assert.deepEqual(parseWhhTenders('<div class="tender__list"></div>'), []);
+
+// Blank authority on the list -> office from the eu-supply detail page.
+const fx = (f) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
+assert.equal(parseWhhOffice(fx('welthungerhilfe-detail-nepal.html')), 'Nepal'); // empty city line
+assert.equal(parseWhhOffice(fx('welthungerhilfe-detail-jordan.html')), 'Jordan'); // city + office
+assert.equal(parseWhhOffice('<div class="ctm-content-label">Office:</div><p> Kampala <br /> Welthungerhilfe Uganda </p>'), 'Uganda');
+assert.equal(parseWhhOffice('<html>no office</html>'), null);
+
+{
+  const items = parseWhhItems(html);
+  assert.equal(items.length, 15);
+  const blanks = items.filter((it) => !it.office);
+  assert.equal(blanks.length, 4);
+  // Pretend the first open blank is a Uganda call, the second's detail fails,
+  // the rest are Nepal. Closed blanks must not be fetched.
+  const fetched = [];
+  let n = 0;
+  const errors = await resolveWhhOffices(items, {
+    today: '2026-11-26',
+    pauseMs: 0,
+    getDetail: async (url) => {
+      fetched.push(url);
+      n += 1;
+      if (n === 1) return '<div class="ctm-content-label">Office:</div><p><br /> Welthungerhilfe Uganda </p>';
+      if (n === 2) throw new Error('HTTP 503');
+      return fx('welthungerhilfe-detail-nepal.html');
+    },
+  });
+  const openBlanks = blanks.filter((it) => it.deadline >= '2026-11-26');
+  assert.equal(fetched.length, openBlanks.length);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /HTTP 503/);
+  // The resolved Uganda call now appears alongside the 4 list-page EA calls;
+  // the failed one stays out.
+  const recs2 = whhRecords(items, '2026-11-26');
+  assert.equal(recs2.length, 5);
+  assert.equal(recs2.filter((r) => r.countries[0] === 'Uganda').length, 3);
+}
 
 console.log('welthungerhilfe tests passed');

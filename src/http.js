@@ -138,8 +138,47 @@ async function nativeFetch(url, options, timeoutMs) {
   return makeRes(res.status, raw, res.headers.getSetCookie(), res.headers.get('location'));
 }
 
+// Minimal per-host cookie jar for sites that set a session cookie during a
+// redirect handshake (AFD dgMarket, eu-supply detail pages).
+export function makeCookieJar() {
+  const jar = new Map(); // host -> Map(name -> value)
+  return {
+    store(url, cookies = []) {
+      const host = new URL(url).host;
+      if (!jar.has(host)) jar.set(host, new Map());
+      for (const c of cookies) {
+        const [pair] = c.split(';');
+        const i = pair.indexOf('=');
+        if (i > 0) jar.get(host).set(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
+      }
+    },
+    header(url) {
+      const m = jar.get(new URL(url).host);
+      return m ? [...m].map(([k, v]) => `${k}=${v}`).join('; ') : '';
+    },
+  };
+}
+
+// GET that follows redirects itself, carrying cookies between hops (curl
+// doesn't follow redirects, and these sites loop forever without the cookie).
+export async function getWithCookies(url, jar, { label = 'session', maxHops = 8, timeoutMs = 45000, fetcher = fetchRetry } = {}) {
+  let current = url;
+  for (let hop = 0; hop < maxHops; hop++) {
+    const cookie = jar.header(current);
+    const res = await fetcher(current, { headers: { 'User-Agent': BROWSER_UA, ...(cookie ? { Cookie: cookie } : {}) } }, { timeoutMs });
+    jar.store(current, res.cookies);
+    if (res.status >= 300 && res.status < 400 && res.location) {
+      current = new URL(res.location, current).toString();
+      continue;
+    }
+    if (!res.ok) throw httpStatusError(res.status, await res.text());
+    return res.text();
+  }
+  throw new Error(`${label}: redirect loop`);
+}
+
 // `location` is the Location header of a 3xx (curl doesn't follow redirects),
-// for sources that walk a redirect handshake themselves (AFD dgMarket).
+// for sources that walk a redirect handshake themselves (getWithCookies).
 function makeRes(status, raw, cookies = [], location = null) {
   return {
     status,
