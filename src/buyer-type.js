@@ -45,6 +45,8 @@ const BY_SOURCE = {
   'LuxDev (Luxembourg Development Cooperation Agency)': 'donor',
   // German development agency's own international tenders (ausschreibungen.giz.de).
   'GIZ (German development agency) tenders': 'donor',
+  // TED: European public buyers (EEAS, EU missions, Expertise France, agencies' procurement agents) working in EA.
+  'TED (EU tenders for East Africa)': 'donor',
 };
 
 const SOURCE_LABELS = { 'World Bank Procurement': 'Government (World Bank-financed)' };

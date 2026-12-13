@@ -33,6 +33,7 @@ import { fetchIlri } from './sources/ilri.js';
 import { fetchAfd } from './sources/afd.js';
 import { fetchIcpac } from './sources/icpac.js';
 import { fetchGiz } from './sources/giz.js';
+import { fetchTed } from './sources/ted.js';
 import { fetchLuxdev } from './sources/luxdev.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchJobInRwanda, fetchJobInRwandaConsultancies } from './sources/jobinrwanda.js';
@@ -98,6 +99,8 @@ const SOURCES = [
   ['LuxDev (Luxembourg Development Cooperation Agency)', fetchLuxdev],
   // GIZ's own international tenders (cosinex e-tender platform); EA country from the title only; plain HTTP, ISO-8859-1.
   ['GIZ (German development agency) tenders', fetchGiz],
+  // EU official tenders journal: EEAS/EU Delegations, CSDP missions, Expertise France... performing in EA; public JSON API, plain HTTP.
+  ['TED (EU tenders for East Africa)', fetchTed],
 ];
 
 const db = openDb();
