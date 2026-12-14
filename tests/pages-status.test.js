@@ -69,4 +69,26 @@ assert.strictEqual(pagesStatus([
   { created_at: '2026-11-21T21:38:00Z', status: 'building', commit: sha },
 ], { ...opts, since: '2026-11-21T21:37:00Z' }), 'built');
 
+// Real case from run 49149285545 (2026-12-13): all three builds for the
+// commit errored ("Deployment failed, try again later") -> errored, and the
+// workflow now requests a rebuild instead of failing.
+const erroredTrio = [
+  { created_at: '2026-11-21T21:38:00Z', status: 'errored', commit: sha },
+  { created_at: '2026-11-21T21:38:03Z', status: 'errored', commit: sha },
+  { created_at: '2026-11-21T21:39:00Z', status: 'errored', commit: sha },
+];
+assert.strictEqual(pagesStatus(erroredTrio, { ...opts, since: '2026-11-21T21:37:00Z' }), 'errored');
+
+// After that rebuild request: a fresh queued build -> pending (wait for it).
+assert.strictEqual(pagesStatus([
+  { created_at: '2026-11-21T21:44:30Z', updated_at: '2026-11-21T21:44:30Z', status: 'queued', commit: sha },
+  ...erroredTrio,
+], { ...opts, since: '2026-11-21T21:37:00Z' }), 'pending');
+
+// The rebuild errored too but only 30s ago -> pending (grace spaces retries).
+assert.strictEqual(pagesStatus([
+  { created_at: '2026-11-21T21:44:30Z', status: 'errored', commit: sha },
+  ...erroredTrio,
+], { ...opts, since: '2026-11-21T21:37:00Z' }), 'pending');
+
 console.log('pages-status stuck cases ok');
