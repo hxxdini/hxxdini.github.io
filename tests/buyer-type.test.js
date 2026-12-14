@@ -91,3 +91,26 @@ console.log('buyer-type: ok');
   assert.deepEqual(buyerPagesForRow({ id: 'z', type: 'tender' }, groups, slugOf), []);
   assert.deepEqual(buyerPagesForRow(a, [{ key: 'ngo', country: 'Rwanda', title: 'NGO tenders in Rwanda', rows: [a] }], slugOf), []);
 }
+
+// Mediacongo (DR Congo): French project-unit acronyms, ONG/ASBL, banks. Live names from 2026-12-15.
+{
+  const mc = (funder) => buyerType({ source: 'Mediacongo tenders (DR Congo)', funder })?.key ?? null;
+  for (const f of ['UCP-TRANSFORME', 'STAR-Est', 'PFCIGL', 'UG-PDSS - PMNS', 'Cellule Infrastructures / MITP', 'CEP-O / PAAEPA', 'CGP-PRODAN', 'Projet AVENIR', 'BCC', 'RVA S.A', 'FONER', 'MINAGRI / CGPMP', 'COFED', 'Ministère de la Santé']) {
+    assert.equal(mc(f), 'government', f);
+  }
+  for (const f of ['ONG Bon Dieu dans la Rue (BDRint)', 'ASBL Maman Bobokoli', 'WWF RDC', 'FHI360', 'Solidarités International (SI)', 'Handicap International', 'CORDAID', 'Christian Aid']) {
+    assert.equal(mc(f), 'ngo', f);
+  }
+  assert.equal(mc('Equity BCDC S.A'), 'private');
+  assert.equal(mc('BDEGL'), 'regional');
+  assert.equal(mc('Expertise France'), 'donor');
+  assert.equal(mc('GIZ'), 'donor');
+  // Unknown acronyms stay unlabelled.
+  for (const f of ['PAAF', 'FOMIN', 'ASF', 'ENGIP-RDC SA', '']) assert.equal(mc(f), null, f);
+  // DRC acronym rules don't leak to other mixed sources.
+  assert.equal(buyerType({ source: 'ReliefWeb', funder: 'UC Berkeley' }), null);
+  assert.equal(buyerType({ source: 'ReliefWeb', funder: 'BCC' }), null);
+  assert.equal(classifyBuyerName('ONG Espoir'), 'ngo');
+  assert.equal(classifyBuyerName('Expertise France'), 'donor');
+}
+console.log('buyer-type mediacongo cases ok');

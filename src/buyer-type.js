@@ -58,12 +58,12 @@ const SOURCE_LABELS = { 'World Bank Procurement': 'Government (World Bank-financ
 // Checked in order: donor names often contain "Commission"/"Agency", so donor
 // and regional patterns run before the generic government words.
 const NAME_RULES = [
-  ['donor', /\b(United Nations|UN|UNICEF|UNDP|UNHCR|UNFPA|UNOPS|UNESCO|UNEP|UN[- ]Women|UN[- ]Habitat|WFP|FAO|WHO|IOM|ILO|IFAD|World Bank|IFC|African Development Bank|AfDB|European (Union|Commission)|EU|GIZ|KfW|USAID|FCDO|JICA|KOICA|AFD|Sida|Enabel|Embassy|High Commission|Global Fund)\b/i],
+  ['donor', /\b(United Nations|UN|UNICEF|UNDP|UNHCR|UNFPA|UNOPS|UNESCO|UNEP|UN[- ]Women|UN[- ]Habitat|WFP|FAO|WHO|IOM|ILO|IFAD|World Bank|IFC|African Development Bank|AfDB|European (Union|Commission)|EU|GIZ|KfW|USAID|FCDO|JICA|KOICA|AFD|Sida|Enabel|Embassy|High Commission|Global Fund|Expertise France)\b/i],
   ['regional', /\b(IGAD|African Union|East African Community|EAC|COMESA|SADC)\b/i],
   ['government', /\b(NG-CDF|Constituency|Government|Central Bank|Reserve Bank|Revenue Authority|Ministry|Minist[eè]re|District (Local Government|Council)|City Council|Municipal(ity)?|County|Federal|Authority|Dept|Department|Bureau)\b/i],
   // Banks named "... Trust Bank" (Diamond Trust Bank) are companies, not trusts.
   ['private', /\bTrust Bank\b/i],
-  ['ngo', /\b(NGO|Foundation|Trust|Charit(y|able)|Relief|Refugee|Red Cross|Red Crescent|Save the Child\w*|World Vision|Oxfam|Plan International|Sightsavers|Mercy Corps|Trocaire|Hilfe|Initiatives?|Organi[sz]ations?|Association|Consortium|Society|Forum)\b/i],
+  ['ngo', /\b(NGO|Foundation|Trust|Charit(y|able)|Relief|Refugee|Red Cross|Red Crescent|Save the Child\w*|World Vision|Oxfam|Plan International|Sightsavers|Mercy Corps|Trocaire|Hilfe|Initiatives?|Organi[sz]ations?|Association|Consortium|Society|Forum|ONG|ASBL|WWF|FHI ?360|Solidarit[eé]s International|Handicap International|Christian Aid|Cordaid)\b/i],
   ['private', /\b(Ltd|Limited|PLC|Inc|LLC|Company|Corporation)\b/i],
 ];
 
@@ -83,10 +83,32 @@ function afdBuyerType(row) {
   return { key: 'government', label: 'Government (AFD-financed)' };
 }
 
+// Mediacongo (DR Congo) buyers are mostly French acronyms for government
+// project units (World Bank/AfDB-financed): UCP/UGP/CEP-O/CGP/Cellule
+// Infrastructures, project names (STAR-Est, PFCIGL, Projet AVENIR) and state
+// bodies (ministries, BCC central bank, RVA airports, road/reparations funds).
+// Only names known to be government are listed; an unknown acronym stays null.
+// Applied to Mediacongo only, so short acronyms (UC, UG) can't misfire elsewhere.
+const MEDIACONGO_SOURCE = 'Mediacongo tenders (DR Congo)';
+const MEDIACONGO_RULES = [
+  ['regional', /\bBDEGL\b/],
+  ['private', /\bEquity (BCDC|Bank)\b/i],
+  ['government', /^(UCP|UCM|UGP|UG|UC|CEP|CGP|CFEF|CTR|Cellule|Projet|COFED|CICOCS)\b/i],
+  ['government', /\b(MINAGRI|MITP|BCC|RVA|R[eé]gie|FONAREV|FONER|STAR-Est|PFCIGL|PEQIP|PDSS)\b/i],
+];
+function mediacongoBuyerName(name) {
+  const generic = classifyBuyerName(name);
+  if (generic) return generic;
+  const s = String(name || '').trim();
+  for (const [key, re] of MEDIACONGO_RULES) if (re.test(s)) return key;
+  return null;
+}
+
 // row needs { source, funder }. Returns { key, label } or null.
 export function buyerType(row) {
   if (row?.source === AFD_SOURCE) return afdBuyerType(row);
-  const key = BY_SOURCE[row?.source] ?? classifyBuyerName(row?.funder);
+  const key = BY_SOURCE[row?.source]
+    ?? (row?.source === MEDIACONGO_SOURCE ? mediacongoBuyerName(row?.funder) : classifyBuyerName(row?.funder));
   if (!key) return null;
   return { key, label: SOURCE_LABELS[row.source] ?? BUYER_TYPES[key] };
 }
