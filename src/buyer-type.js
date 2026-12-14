@@ -47,6 +47,8 @@ const BY_SOURCE = {
   'GIZ (German development agency) tenders': 'donor',
   // TED: European public buyers (EEAS, EU missions, Expertise France, agencies' procurement agents) working in EA.
   'TED (EU tenders for East Africa)': 'donor',
+  // UN migration agency's country-office tenders (iom.int, browser relay).
+  'IOM (International Organization for Migration)': 'donor',
 };
 
 const SOURCE_LABELS = { 'World Bank Procurement': 'Government (World Bank-financed)' };

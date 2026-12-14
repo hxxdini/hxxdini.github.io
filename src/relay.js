@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { fetchReliefWeb } from './sources/reliefweb.js';
 import { fetchFundsForNgos } from './sources/rss.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
+import { fetchIom } from './sources/iom.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const RELAY_DIR = path.join(ROOT, 'data', 'relay');
@@ -24,7 +25,13 @@ export const RELAY_SOURCES = {
   reliefweb: fetchReliefWeb,
   fundsforngos: fetchFundsForNgos,
   tenderyetu: fetchTenderyetu,
+  // iom.int 403s plain HTTP; real browser on the Mac (src/browser.js).
+  iom: fetchIom,
 };
+
+// Sources where 0 open East Africa records is a normal day, not a failure.
+// Their parsers throw on a layout change, so an empty array is a real empty.
+export const RELAY_ALLOW_EMPTY = new Set(['iom']);
 
 export function readRelay(key, now = Date.now()) {
   const file = path.join(RELAY_DIR, `${key}.json`);
@@ -63,7 +70,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [key, fetcher] of Object.entries(RELAY_SOURCES)) {
     try {
       const records = await fetcher();
-      if (!records.length) throw new Error('0 records');
+      if (!records.length && !RELAY_ALLOW_EMPTY.has(key)) throw new Error('0 records');
       fs.writeFileSync(path.join(RELAY_DIR, `${key}.json`), `${JSON.stringify({ fetchedAt: new Date().toISOString(), records })}\n`);
       console.log(`relay ${key}: ${records.length} records`);
     } catch (e) {

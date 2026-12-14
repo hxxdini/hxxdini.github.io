@@ -17,7 +17,7 @@ import { fetchAecf } from './sources/aecf.js';
 import { fetchReliefWeb } from './sources/reliefweb.js';
 import { fetchGovUkFunding } from './sources/govuk_funding.js';
 import { fetchGrantsGov } from './sources/grants_gov.js';
-import { withRelay } from './relay.js';
+import { withRelay, relayOnly } from './relay.js';
 import { fetchDrc } from './sources/drc.js';
 import { fetchEnabel } from './sources/enabel.js';
 import { fetchKenyaRedCross } from './sources/kenya_redcross.js';
@@ -101,6 +101,8 @@ const SOURCES = [
   ['GIZ (German development agency) tenders', fetchGiz],
   // EU official tenders journal: EEAS/EU Delegations, CSDP missions, Expertise France... performing in EA; public JSON API, plain HTTP.
   ['TED (EU tenders for East Africa)', fetchTed],
+  // UN migration agency country-office tenders (Somalia, South Sudan, Ethiopia...); iom.int 403s plain HTTP, so the Mac relay's real browser reads it.
+  ['IOM (International Organization for Migration)', relayOnly('iom')],
 ];
 
 const db = openDb();
