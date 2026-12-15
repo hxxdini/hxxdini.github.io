@@ -103,6 +103,8 @@ const SOURCES = [
   ['TED (EU tenders for East Africa)', fetchTed],
   // UN migration agency country-office tenders (Somalia, South Sudan, Ethiopia...); iom.int 403s plain HTTP, so the Mac relay's real browser reads it.
   ['IOM (International Organization for Migration)', relayOnly('iom')],
+  // AfDB-financed project notices (EOIs, SPNs, AMIs) for 9 EA countries; afdb.org 403s plain HTTP, so the Mac relay's real browser reads it.
+  ['AfDB (African Development Bank) procurement notices', relayOnly('afdb')],
 ];
 
 const db = openDb();

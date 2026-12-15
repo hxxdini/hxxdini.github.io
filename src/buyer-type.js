@@ -23,6 +23,8 @@ const BY_SOURCE = {
   'Tanzania NeST (PPRA)': 'government',
   // World Bank notices are issued by the borrowing government's project unit.
   'World Bank Procurement': 'government',
+  // AfDB notices too: the borrower's project unit (TANROADS, TANESCO, HASDEC PIU...).
+  'AfDB (African Development Bank) procurement notices': 'government',
   'UNGM (UN agencies)': 'donor',
   'EU Funding & Tenders': 'donor',
   'Enabel (Belgian development agency)': 'donor',
@@ -51,7 +53,10 @@ const BY_SOURCE = {
   'IOM (International Organization for Migration)': 'donor',
 };
 
-const SOURCE_LABELS = { 'World Bank Procurement': 'Government (World Bank-financed)' };
+const SOURCE_LABELS = {
+  'World Bank Procurement': 'Government (World Bank-financed)',
+  'AfDB (African Development Bank) procurement notices': 'Government (AfDB-financed)',
+};
 
 // "Group" and plain "Bank" are left out: CORE Group is an NGO network and
 // central banks are government.

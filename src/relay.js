@@ -14,6 +14,7 @@ import { fetchReliefWeb } from './sources/reliefweb.js';
 import { fetchFundsForNgos } from './sources/rss.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchIom } from './sources/iom.js';
+import { fetchAfdb } from './sources/afdb.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const RELAY_DIR = path.join(ROOT, 'data', 'relay');
@@ -27,11 +28,13 @@ export const RELAY_SOURCES = {
   tenderyetu: fetchTenderyetu,
   // iom.int 403s plain HTTP; real browser on the Mac (src/browser.js).
   iom: fetchIom,
+  // afdb.org 403s plain HTTP (Cloudflare); list pages load in a real browser on the Mac.
+  afdb: fetchAfdb,
 };
 
 // Sources where 0 open East Africa records is a normal day, not a failure.
 // Their parsers throw on a layout change, so an empty array is a real empty.
-export const RELAY_ALLOW_EMPTY = new Set(['iom']);
+export const RELAY_ALLOW_EMPTY = new Set(['iom', 'afdb']);
 
 export function readRelay(key, now = Date.now()) {
   const file = path.join(RELAY_DIR, `${key}.json`);
