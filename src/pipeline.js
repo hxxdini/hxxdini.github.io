@@ -18,6 +18,7 @@ import { fetchReliefWeb } from './sources/reliefweb.js';
 import { fetchGovUkFunding } from './sources/govuk_funding.js';
 import { fetchGrantsGov } from './sources/grants_gov.js';
 import { withRelay, relayOnly } from './relay.js';
+import { fetchMabumbe } from './sources/mabumbe.js';
 import { fetchDrc } from './sources/drc.js';
 import { fetchEnabel } from './sources/enabel.js';
 import { fetchKenyaRedCross } from './sources/kenya_redcross.js';
@@ -105,6 +106,8 @@ const SOURCES = [
   ['IOM (International Organization for Migration)', relayOnly('iom')],
   // AfDB-financed project notices (EOIs, SPNs, AMIs) for 9 EA countries; afdb.org 403s plain HTTP, so the Mac relay's real browser reads it.
   ['AfDB (African Development Bank) procurement notices', relayOnly('afdb')],
+  // Tanzania NGO/private tender + consultancy reposts (SWISSAID, IPA, Operation Smile...); free cards only, members-only skipped. Plain HTTP, Mac relay fallback.
+  ['Mabumbe (Tanzania tenders)', withRelay('mabumbe', fetchMabumbe)],
 ];
 
 const db = openDb();

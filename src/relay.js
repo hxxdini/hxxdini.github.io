@@ -16,6 +16,7 @@ import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchIom } from './sources/iom.js';
 import { fetchAfdb } from './sources/afdb.js';
 import { fetchDrcBrowser } from './sources/drc.js';
+import { fetchMabumbe } from './sources/mabumbe.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const RELAY_DIR = path.join(ROOT, 'data', 'relay');
@@ -34,11 +35,13 @@ export const RELAY_SOURCES = {
   // drc.ngo: Cloudflare challenge for plain HTTP since 2026-12-06; the browser
   // passes it. The pipeline still tries live first (withRelay).
   drc: fetchDrcBrowser,
+  // mabumbe.net: plain HTTP from GitHub; relay copy in case its Cloudflare blocks runner IPs.
+  mabumbe: fetchMabumbe,
 };
 
 // Sources where 0 open East Africa records is a normal day, not a failure.
 // Their parsers throw on a layout change, so an empty array is a real empty.
-export const RELAY_ALLOW_EMPTY = new Set(['iom', 'afdb', 'drc']);
+export const RELAY_ALLOW_EMPTY = new Set(['iom', 'afdb', 'drc', 'mabumbe']);
 
 export function readRelay(key, now = Date.now()) {
   const file = path.join(RELAY_DIR, `${key}.json`);
