@@ -62,10 +62,27 @@ export function parseDrcTenders(html, today = new Date().toISOString().slice(0, 
 
 export async function fetchDrc() {
   const res = await fetchRetry(LIST_URL, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BidRadar/0.1)' } }, { timeoutMs: 60000 });
-  // Since 2026-12-06 drc.ngo serves Cloudflare's managed challenge to every
-  // client on every path (robots.txt, feeds and wp-json included), so there is
-  // no side door. We don't solve challenges; the run log names the wall and
-  // the open records stay until their deadlines pass.
+  // Since 2026-12-06 drc.ngo serves Cloudflare's managed challenge to plain
+  // HTTP clients on every path (robots.txt, feeds and wp-json included). The
+  // pipeline wraps this in withRelay('drc'), so a blocked live fetch falls
+  // back to the Mac relay, which loads the page in a real browser
+  // (fetchDrcBrowser). We never solve CAPTCHAs.
   if (!res.ok) throw httpStatusError(res.status, await res.text().catch(() => ''));
   return parseDrcTenders(await res.text());
+}
+
+// Relay fetch (src/relay.js, Mac only): a normal browser passes the wall with
+// no interaction (checked 2026-12-16: 504 tender articles). The first articles
+// are hidden archived rows, so wait for the element to exist, not be visible.
+// The goto status is the challenge's 403 before it reloads, so it isn't
+// checked; a page with no tender list still throws in the parser.
+export async function fetchDrcBrowser({ browserFetch, today } = {}) {
+  browserFetch ??= (await import('../browser.js')).browserFetch;
+  let html;
+  try {
+    ({ html } = await browserFetch(LIST_URL, { waitFor: 'article.tenderList__item', waitState: 'attached', timeoutMs: 45000 }));
+  } catch (e) {
+    throw new Error(`DRC browser fetch: tender list never loaded (Cloudflare challenge not passed?): ${e.message.split('\n')[0]}`);
+  }
+  return parseDrcTenders(html, today);
 }

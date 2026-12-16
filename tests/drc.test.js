@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { parseDrcTenders } from '../src/sources/drc.js';
+import { parseDrcTenders, fetchDrcBrowser, LIST_URL } from '../src/sources/drc.js';
+import { RELAY_SOURCES, RELAY_ALLOW_EMPTY } from '../src/relay.js';
 import { httpStatusError } from '../src/http.js';
 
 const item = (title, country, deadline, status = 'current') => `<article class="tenderList__item" data-title="${title.toLowerCase()}" data-country="${country}" data-published="20261020" data-deadline="${deadline}" data-status="${status}"> <span class="tenderList__item__title">${title}</span> <a class="casper" href="/en/tenders/${deadline}-${status}/"></a> </article>`;
@@ -23,4 +24,18 @@ const WALL = `<!DOCTYPE html><html><head><title>Just a moment...</title></head><
 assert.match(httpStatusError(403, WALL).message, /^HTTP 403 Cloudflare bot challenge/);
 assert.equal(httpStatusError(403, '<html><title>403 Forbidden</title></html>').message, 'HTTP 403');
 assert.equal(httpStatusError(500).message, 'HTTP 500');
+// 2026-12-16: the Mac relay loads the list in a real browser instead.
+let asked;
+const fakeBrowser = (body) => async (url, opts) => { asked = { url, ...opts }; return { status: 403, html: body }; };
+const viaBrowser = await fetchDrcBrowser({ browserFetch: fakeBrowser(html), today: '2026-11-04' });
+assert.equal(viaBrowser.length, 1); // challenge's 403 goto status is ignored when the list is there
+assert.equal(asked.url, LIST_URL);
+assert.equal(asked.waitState, 'attached'); // first articles are hidden archived rows
+await assert.rejects(fetchDrcBrowser({ browserFetch: fakeBrowser(WALL) }), /no tender list/);
+await assert.rejects(
+  fetchDrcBrowser({ browserFetch: async () => { throw new Error('page.waitForSelector: Timeout 45000ms exceeded.\nCall log'); } }),
+  /DRC browser fetch: tender list never loaded .*Timeout 45000ms exceeded\.$/,
+);
+assert.equal(RELAY_SOURCES.drc, fetchDrcBrowser);
+assert.ok(RELAY_ALLOW_EMPTY.has('drc'));
 console.log('drc tests passed');

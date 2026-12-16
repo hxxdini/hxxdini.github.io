@@ -46,7 +46,9 @@ export function parseRobots(text) {
 }
 
 // Load a page like a normal visitor and return its final HTML.
-export async function browserFetch(url, { waitFor, timeoutMs = 60000, pauseMs = 1500 } = {}) {
+// waitState 'attached' waits for the element to exist even if it's hidden
+// (lists whose first items are filtered out by CSS).
+export async function browserFetch(url, { waitFor, waitState = 'visible', timeoutMs = 60000, pauseMs = 1500 } = {}) {
   if (!(await allowedByRobots(url))) throw new Error(`robots.txt disallows ${url}`);
   browserPromise ??= launch();
   const browser = await browserPromise;
@@ -54,7 +56,7 @@ export async function browserFetch(url, { waitFor, timeoutMs = 60000, pauseMs = 
   try {
     const page = await context.newPage();
     const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
-    if (waitFor) await page.waitForSelector(waitFor, { timeout: timeoutMs });
+    if (waitFor) await page.waitForSelector(waitFor, { state: waitState, timeout: timeoutMs });
     else await page.waitForLoadState('networkidle', { timeout: timeoutMs }).catch(() => {});
     const html = await page.content();
     await new Promise((r) => setTimeout(r, pauseMs));

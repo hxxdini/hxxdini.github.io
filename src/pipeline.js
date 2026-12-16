@@ -68,7 +68,7 @@ const SOURCES = [
   ['UK International Development Funding Finder', fetchGovUkFunding],
   ['Grants.gov', fetchGrantsGov],
   // NGO and private buyers (not government portals)
-  ['Danish Refugee Council (DRC)', fetchDrc],
+  ['Danish Refugee Council (DRC)', withRelay('drc', fetchDrc)],
   ['Enabel (Belgian development agency)', fetchEnabel],
   ['Kenya Red Cross Society', fetchKenyaRedCross],
   ['Prosper Global (formerly Mercy Corps)', fetchProsperGlobal],
