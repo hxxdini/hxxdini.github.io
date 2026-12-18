@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RELAY_DIR, readRelay, withRelay } from '../src/relay.js';
+import { RELAY_DIR, RELAY_SOURCES, RELAY_ALLOW_EMPTY, readRelay, withRelay } from '../src/relay.js';
+import { fetchAfd } from '../src/sources/afd.js';
 
 const key = `test-${process.pid}`;
 const file = path.join(RELAY_DIR, `${key}.json`);
@@ -22,4 +23,15 @@ try {
 } finally {
   fs.rmSync(file, { force: true });
 }
+// AFD: Cloudflare blocks GitHub runners (2026-12-17), so the Mac relays it and
+// the pipeline falls back to the relay file. Not allow-empty: AFD always has
+// East African notices, so 0 means something broke.
+assert.equal(RELAY_SOURCES.afd, fetchAfd);
+assert.equal(RELAY_ALLOW_EMPTY.has('afd'), false);
+const pipelineSrc = fs.readFileSync(new URL('../src/pipeline.js', import.meta.url), 'utf8');
+assert.match(pipelineSrc, /'AFD \(French Development Agency\) tenders', withRelay\('afd', fetchAfd\)/);
+for (const key of Object.keys(RELAY_SOURCES)) {
+  assert.match(pipelineSrc, new RegExp(`(withRelay|relayOnly)\\('${key}'`), `pipeline reads relay key ${key}`);
+}
+
 console.log('relay tests passed');

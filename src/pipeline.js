@@ -93,7 +93,7 @@ const SOURCES = [
   // CGIAR livestock research centre (Nairobi HQ + Addis Ababa campus); Drupal table, plain HTTP.
   ['ILRI (International Livestock Research Institute)', fetchIlri],
   // AFD-financed project tenders (NWSC, TANESCO, Rwanda Polytechnic...) on AFD's dgMarket; anonymous session handshake, plain HTTP.
-  ['AFD (French Development Agency) tenders', fetchAfd],
+  ['AFD (French Development Agency) tenders', withRelay('afd', fetchAfd)],
   // IGAD's climate centre in Nairobi: consultants, IT, equipment for regional donor projects; plain HTTP.
   ['ICPAC (IGAD Climate Prediction and Applications Centre)', fetchIcpac],
   // Luxembourg aid agency's own tenders for its Rwanda programme (RWA030); Drupal cards, plain HTTP.

@@ -17,6 +17,7 @@ import { fetchIom } from './sources/iom.js';
 import { fetchAfdb } from './sources/afdb.js';
 import { fetchDrcBrowser } from './sources/drc.js';
 import { fetchMabumbe } from './sources/mabumbe.js';
+import { fetchAfd } from './sources/afd.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const RELAY_DIR = path.join(ROOT, 'data', 'relay');
@@ -37,6 +38,9 @@ export const RELAY_SOURCES = {
   drc: fetchDrcBrowser,
   // mabumbe.net: plain HTTP from GitHub; relay copy in case its Cloudflare blocks runner IPs.
   mabumbe: fetchMabumbe,
+  // tenders-afd.dgmarket.com: Cloudflare challenge for GitHub runner IPs since
+  // 2026-12-17 (plain HTTP from the Mac still works: 16 open EA on 12-18).
+  afd: fetchAfd,
 };
 
 // Sources where 0 open East Africa records is a normal day, not a failure.
