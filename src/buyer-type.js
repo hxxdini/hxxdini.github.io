@@ -20,6 +20,7 @@ const BY_SOURCE = {
   'Ethiopia e-GP (PPA)': 'government',
   'Kenya PPIP (tenders.go.ke)': 'government',
   'Kenya e-GP (Treasury)': 'government',
+  'Kenya Wildlife Service (KWS) tenders': 'government',
   'Tanzania NeST (PPRA)': 'government',
   // World Bank notices are issued by the borrowing government's project unit.
   'World Bank Procurement': 'government',

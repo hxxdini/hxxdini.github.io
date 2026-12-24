@@ -19,6 +19,7 @@ import { fetchGovUkFunding } from './sources/govuk_funding.js';
 import { fetchGrantsGov } from './sources/grants_gov.js';
 import { withRelay, relayOnly } from './relay.js';
 import { fetchMabumbe } from './sources/mabumbe.js';
+import { fetchKws } from './sources/kws.js';
 import { fetchDrc } from './sources/drc.js';
 import { fetchEnabel } from './sources/enabel.js';
 import { fetchKenyaRedCross } from './sources/kenya_redcross.js';
@@ -108,6 +109,8 @@ const SOURCES = [
   ['AfDB (African Development Bank) procurement notices', relayOnly('afdb')],
   // Tanzania NGO/private tender + consultancy reposts (SWISSAID, IPA, Operation Smile...); free cards only, members-only skipped. Plain HTTP, Mac relay fallback.
   ['Mabumbe (Tanzania tenders)', withRelay('mabumbe', fetchMabumbe)],
+  // Kenya Wildlife Service's own tender table (park site leases, supplies, works); off PPIP since 2026-11-03 and not on e-GP. Plain HTTP WordPress.
+  ['Kenya Wildlife Service (KWS) tenders', fetchKws],
 ];
 
 const db = openDb();
