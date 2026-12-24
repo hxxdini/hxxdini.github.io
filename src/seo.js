@@ -9,6 +9,7 @@ import { externalLinksNewTab } from './external-links.js';
 import { UGANDA_DISTRICTS, districtSlug } from './uganda-districts.js';
 import { buyerType, buyerCountryGroups, buyerPageSlug, buyerPagesForRow } from './buyer-type.js';
 import { slug, tenderCategoryGroups, tenderCategoryPath } from './browse-links.js';
+import { ugandaLanding, UGANDA_LANDING_PATH } from './uganda-landing.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -152,7 +153,7 @@ function landingPage(relative, title, rows, intro) {
 
 const db = openDb();
 const rows = db.prepare(`SELECT id, title, url, summary, funder, source, type, deadline, countries, eligibility, applicant_type,
-    amount, official_url, documents, verify_status, verified_at, district, region
+    amount, official_url, documents, verify_status, verified_at, district, region, first_seen
   FROM opportunities WHERE ea_relevant = 1
     AND (deadline >= ? OR (deadline IS NULL AND first_seen >= datetime('now', '-14 days')))
   ORDER BY (deadline IS NULL), deadline, title COLLATE NOCASE`).all(today);
@@ -250,7 +251,7 @@ const buyerDirectory = buyerLinks.size ? `<section class="panel"><h2>By buyer</h
 const tenderDirectory = [...tenderLinks.keys()].sort().map((country) => `<section class="panel"><h2>${escapeHtml(country)}</h2><div class="links">${tenderLinks.get(country).join('')}</div></section>`).join('');
 write('tenders/index.html', document({ title: 'Open tenders in East Africa by category', description: 'Browse open government, UN and donor tenders in East Africa by category and country: construction, ICT, medical, supplies, consultancy and more.', canonical: `${BASE}/tenders/index.html`, body: {
   hero: '<span class="eyebrow">Tenders · East Africa</span><h1>Find tenders in your line of business.</h1><p>Open tenders from official procurement portals and agencies across East Africa, grouped by what they buy.</p>',
-  main: `${picker}${tenderDirectory}${buyerDirectory}<section class="panel"><h2>Uganda by district</h2><p>Tenders from district local governments, cities and municipal councils. <a href="/tenders/uganda/index.html">Browse Uganda tenders by district</a></p></section><p class="notice">Categories: ${TENDER_CATEGORIES.map(([k, l]) => `${escapeHtml(l)} (${tenderCategoryTotals.get(k) ?? 0})`).join(' · ')}. Automated from tender titles; check each notice.</p>`,
+  main: `${picker}${tenderDirectory}${buyerDirectory}<section class="panel"><h2>Uganda</h2><p><a href="/${UGANDA_LANDING_PATH}">Uganda tenders today</a>: new in the last 24 hours and closing this week. Tenders from district local governments, cities and municipal councils: <a href="/tenders/uganda/index.html">Uganda tenders by district</a>.</p></section><p class="notice">Categories: ${TENDER_CATEGORIES.map(([k, l]) => `${escapeHtml(l)} (${tenderCategoryTotals.get(k) ?? 0})`).join(' · ')}. Automated from tender titles; check each notice.</p>`,
 } }));
 tenderPaths.push('tenders/index.html');
 const currentTenders = new Set(tenderPaths.map((relative) => path.basename(relative)));
@@ -304,6 +305,28 @@ write('tenders/uganda/index.html', document({ title: 'Uganda tenders by district
 } }));
 districtPaths.push('tenders/uganda/index.html');
 
+// Uganda-first landing page: "Uganda tenders today". New in the last 24 hours,
+// closing in the next 7 days, then links into the category, buyer and district
+// pages (only ones seo.js writes). Grouping lives in src/uganda-landing.js.
+const ug = ugandaLanding(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName));
+const ugCards = (group) => group.map((row) => `<article class="card"><span class="kicker">${escapeHtml(tenderCategoryLabel(detectTenderCategory(row.title, row.summary)))}${buyerType(row) ? ` · ${escapeHtml(buyerType(row).label)}` : ''} · ${escapeHtml(row.source)}</span><h2><a href="/${leadPath(row.id)}">${escapeHtml(row.title)}</a></h2><p>${escapeHtml(row.funder || (row.summary ? String(row.summary).split(' — ')[0] : 'Buyer not listed'))} · Deadline: ${escapeHtml(row.deadline || 'not listed')}</p></article>`).join('');
+const ugMore = (shown, count, what) => (count > shown ? `<p class="notice">Showing ${shown} of ${count} ${what}. Browse by category below for the rest.</p>` : '');
+const ugLinks = (items) => `<div class="links">${items.map((i) => `<a href="/${i.href}">${escapeHtml(i.label)} (${i.count})</a>`).join('')}</div>`;
+const ugDistricts = ug.districts.length ? `<section class="panel"><h2>By district</h2><div class="links">${ug.districts.slice(0, 30).map((d) => `<a href="/${districtPath(d.name)}">${escapeHtml(d.name)} (${d.count})</a>`).join('')}</div><p><a href="/tenders/uganda/index.html">All districts</a></p></section>` : '';
+write(UGANDA_LANDING_PATH, document({
+  title: 'Uganda tenders today: new and closing this week',
+  description: `${ug.total} open tenders in Uganda: ${ug.newCount} new in the last 24 hours, ${ug.closingCount} closing by ${ug.weekEnd}. From the PPDA eGP and GPP portals, NGOs, UN agencies and donors, refreshed every four hours.`,
+  canonical: `${BASE}/${UGANDA_LANDING_PATH}`,
+  body: {
+    hero: `<span class="eyebrow">Tenders · Uganda · ${escapeHtml(ug.today)}</span><h1>Uganda tenders today.</h1><p>${ug.total} open tenders from Uganda's government procurement portals (eGP and GPP), district and municipal councils, NGOs, UN agencies and donors. Refreshed every four hours.</p><p class="actions"><a class="cta" href="${channelLink}" rel="noopener">Get them every morning on Telegram ↗</a></p>`,
+    main: `<section aria-label="New tenders"><h2>${ug.newCount ? `${ug.newCount} new in the last 24 hours` : 'No new Uganda tenders in the last 24 hours'}</h2>${ug.fresh.length ? `<div class="list">${ugCards(ug.fresh)}</div>${ugMore(ug.fresh.length, ug.newCount, 'new tenders')}` : '<p class="notice">Check back after the next update, or browse the open tenders below.</p>'}</section>
+<section aria-label="Closing this week" style="margin-top:15px"><h2>${ug.closingCount} closing by ${escapeHtml(ug.weekEnd)}</h2>${ug.closing.length ? `<div class="list">${ugCards(ug.closing)}</div>${ugMore(ug.closing.length, ug.closingCount, 'tenders closing this week')}` : '<p class="notice">No Uganda tenders with a listed deadline in the next 7 days.</p>'}</section>
+${ug.categories.length ? `<section class="panel" style="margin-top:15px"><h2>By category</h2>${ugLinks(ug.categories)}</section>` : ''}${ug.buyers.length ? `<section class="panel"><h2>By buyer</h2>${ugLinks(ug.buyers)}</section>` : ''}${ugDistricts}
+<p class="notice">Categories and buyer types are worked out automatically from each notice. Always read the full notice on the source portal before bidding.</p><div style="margin-top:15px">${channelBox}${helpBox(null)}</div>`,
+  },
+}));
+const ugandaPaths = [UGANDA_LANDING_PATH];
+
 // Paid services. Contact and prices live in src/config.js.
 const steps = (items) => `<ol class="docs">${items.map((i) => `<li>${i}</li>`).join('')}</ol>`;
 const waBid = whatsappLink('Hello BidRadar Bid Desk, I want help with a tender/grant. Link: ');
@@ -338,7 +361,7 @@ write('alerts.html', document({ title: 'Tender alerts for your business', descri
 } }));
 const offerPaths = ['bid-desk.html', 'alerts.html'];
 
-const sitemapPaths = ['index.html', 'for-you.html', ...offerPaths, ...leadPaths, ...landingPaths, ...tenderPaths, ...districtPaths];
+const sitemapPaths = ['index.html', 'for-you.html', ...ugandaPaths, ...offerPaths, ...leadPaths, ...landingPaths, ...tenderPaths, ...districtPaths];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.map((relative) => `  <url><loc>${BASE}/${escapeHtml(relative)}</loc></url>`).join('\n')}\n</urlset>\n`);
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${BASE}/sitemap.xml\n`);
 console.log(`SEO pages: ${leadPaths.length} live leads, ${landingPaths.length} landing pages, ${tenderPaths.length} tender category pages, ${districtTotals.length} district pages, ${sitemapPaths.length} sitemap URLs`);
