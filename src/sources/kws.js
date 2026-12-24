@@ -1,4 +1,5 @@
 import { makeId, enrich, stripHtml } from '../normalize.js';
+import { fileURLToPath } from 'node:url';
 import { fetchRetry, httpStatusError, BROWSER_UA } from '../http.js';
 
 // Kenya Wildlife Service (KWS) tenders: a Kenyan state corporation that runs
@@ -18,6 +19,13 @@ import { fetchRetry, httpStatusError, BROWSER_UA } from '../http.js';
 export const LIST_URL = 'https://kws.go.ke/tenders/';
 export const SOURCE = 'Kenya Wildlife Service (KWS) tenders';
 const BUYER = 'Kenya Wildlife Service';
+// kws.go.ke sends only its leaf certificate (*.kws.go.ke, Sectigo OV R36), not the
+// intermediate. Browsers and macOS fetch the intermediate via AIA, so it works from the
+// Mac, but curl/OpenSSL on GitHub's runners fail with curl (60) / UNABLE_TO_VERIFY_LEAF_
+// SIGNATURE (every run since the source shipped, 2026-12-24). Ship the public intermediate
+// (from crt.sectigo.com, valid to 2036, chains to Sectigo Public Server Authentication
+// Root R46 in the Mozilla store) and add it to the trust store. Verification stays on.
+export const EXTRA_CA = fileURLToPath(new URL('../certs/sectigo-public-server-auth-ca-ov-r36.pem', import.meta.url));
 
 const MONTHS = {
   january: '01', february: '02', march: '03', april: '04', may: '05', june: '06',
@@ -101,7 +109,7 @@ export function parseKwsTenders(html, today = new Date().toISOString().slice(0, 
 }
 
 export async function fetchKws(today) {
-  const res = await fetchRetry(LIST_URL, { headers: { 'User-Agent': BROWSER_UA } }, { timeoutMs: 60000 });
+  const res = await fetchRetry(LIST_URL, { headers: { 'User-Agent': BROWSER_UA }, extraCa: EXTRA_CA }, { timeoutMs: 60000 });
   if (!res.ok) throw httpStatusError(res.status, await res.text().catch(() => ''));
   return parseKwsTenders(await res.text(), today);
 }

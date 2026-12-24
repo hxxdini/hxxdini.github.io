@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { kwsDate, parseKwsRows, parseKwsTenders, isCombinedAdvert, toKwsRecord } from '../src/sources/kws.js';
+import { X509Certificate } from 'node:crypto';
+import { kwsDate, EXTRA_CA, parseKwsRows, parseKwsTenders, isCombinedAdvert, toKwsRecord } from '../src/sources/kws.js';
 
 const html = readFileSync(new URL('./fixtures/kws-tenders.html', import.meta.url), 'utf8');
 
@@ -47,4 +48,13 @@ assert.match(yw.summary, /Reserved: Youth & Women \(AGPO\)/);
 assert.equal(yw.url, 'https://kws.go.ke/tenders/');
 
 assert.throws(() => parseKwsTenders('<html><body>nothing</body></html>'), /layout changed/);
+// kws.go.ke sends only its leaf (curl 60 on GitHub runners, 2026-12-24). The shipped
+// intermediate must be the leaf's issuer and must have signed it.
+const leaf = new X509Certificate(readFileSync(new URL('./fixtures/kws-leaf-cert.pem', import.meta.url)));
+const inter = new X509Certificate(readFileSync(EXTRA_CA));
+assert.ok(leaf.checkIssued(inter), 'intermediate issued the kws.go.ke leaf');
+assert.ok(leaf.verify(inter.publicKey), 'leaf signature verifies with the intermediate');
+assert.ok(inter.ca, 'extra cert is a CA');
+assert.match(inter.issuer, /Sectigo Public Server Authentication Root R46/);
+
 console.log('kws tests passed');

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sendTelegram } from './telegram-send.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SUMMARY_PATH = process.env.SUMMARY_PATH || path.join(ROOT, '.run-summary.json');
@@ -43,18 +44,17 @@ if (process.env.DRY_RUN) {
   process.exit(0);
 }
 
-const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    chat_id: TELEGRAM_CHAT_ID,
-    text,
-    disable_web_page_preview: true,
-  }),
+// The notice is a status ping, not part of the build: if Telegram is unreachable
+// after retries, warn in the Actions log instead of failing a run whose data and
+// site already shipped.
+const sent = await sendTelegram(TELEGRAM_BOT_TOKEN, {
+  chat_id: TELEGRAM_CHAT_ID,
+  text,
+  disable_web_page_preview: true,
 });
 
-if (!res.ok) {
-  console.error(`Telegram notify failed: ${res.status} ${await res.text()}`);
-  process.exit(1);
+if (!sent.ok) {
+  console.log(`::warning::Telegram notify failed (run itself is fine): ${sent.error}`);
+  process.exit(0);
 }
 console.log('Telegram notification sent.');
