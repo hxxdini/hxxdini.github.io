@@ -20,6 +20,7 @@ import { fetchGrantsGov } from './sources/grants_gov.js';
 import { withRelay, relayOnly } from './relay.js';
 import { fetchMabumbe } from './sources/mabumbe.js';
 import { fetchKws } from './sources/kws.js';
+import { fetchKerra } from './sources/kerra.js';
 import { fetchDrc } from './sources/drc.js';
 import { fetchEnabel } from './sources/enabel.js';
 import { fetchKenyaRedCross } from './sources/kenya_redcross.js';
@@ -111,6 +112,8 @@ const SOURCES = [
   ['Mabumbe (Tanzania tenders)', withRelay('mabumbe', fetchMabumbe)],
   // Kenya Wildlife Service's own tender table (park site leases, supplies, works); off PPIP since 2026-11-03 and not on e-GP. Plain HTTP WordPress.
   ['Kenya Wildlife Service (KWS) tenders', fetchKws],
+  // Kenya Rural Roads Authority's own regional tender tables (~1,100 open road maintenance/spot-improvement tenders across 21 regions on 2026-12-25); almost none reach PPIP or e-GP. Plain HTTP WordPress.
+  ['Kenya Rural Roads Authority (KeRRA) tenders', fetchKerra],
 ];
 
 const db = openDb();
