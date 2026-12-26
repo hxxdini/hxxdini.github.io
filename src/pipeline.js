@@ -27,6 +27,7 @@ import { fetchKenyaRedCross } from './sources/kenya_redcross.js';
 import { fetchProsperGlobal } from './sources/prosper_global.js';
 import { fetchGoal } from './sources/goal.js';
 import { fetchAmref } from './sources/amref.js';
+import { fetchNrc } from './sources/nrc.js';
 import { fetchIgad } from './sources/igad.js';
 import { fetchAfricanUnion } from './sources/african_union.js';
 import { fetchTanzaniaNest } from './sources/tanzania_nest.js';
@@ -114,6 +115,8 @@ const SOURCES = [
   ['Kenya Wildlife Service (KWS) tenders', fetchKws],
   // Kenya Rural Roads Authority's own regional tender tables (~1,100 open road maintenance/spot-improvement tenders across 21 regions on 2026-12-25); almost none reach PPIP or e-GP. Plain HTTP WordPress.
   ['Kenya Rural Roads Authority (KeRRA) tenders', fetchKerra],
+  // Norwegian Refugee Council's international tender list (DRC/Somalia/Kenya/Ethiopia/Uganda/South Sudan offices); country from tag or title, deadline only in PDFs so usually null. Plain HTTP, Crawl-delay 20 honoured.
+  ['Norwegian Refugee Council (NRC)', fetchNrc],
 ];
 
 const db = openDb();

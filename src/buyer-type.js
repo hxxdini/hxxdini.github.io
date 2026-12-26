@@ -41,6 +41,7 @@ const BY_SOURCE = {
   'GOAL Global': 'ngo',
   'Amref Health Africa': 'ngo',
   'Welthungerhilfe': 'ngo',
+  'Norwegian Refugee Council (NRC)': 'ngo',
   // Non-profit CGIAR research centre.
   'ILRI (International Livestock Research Institute)': 'ngo',
   // IGAD's regional climate centre (Nairobi).
