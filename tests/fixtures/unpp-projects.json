@@ -1,0 +1,250 @@
+{
+ "count": 11,
+ "next": null,
+ "previous": null,
+ "results": [
+  {
+   "displayID": "CEF/THA/2026/002",
+   "title": "Empowering Children in the Context of Migration in ASEAN through Life Skills, Psychosocial Support and Meaningful Participation",
+   "countries": [
+    "Thailand"
+   ],
+   "agency_name": "UNICEF",
+   "specializations": [
+    {
+     "name": "Child protection",
+     "category": "Protection"
+    },
+    {
+     "name": "Co-existence with local communities",
+     "category": "Livelihoods"
+    },
+    {
+     "name": "Community mobilization",
+     "category": "Livelihoods"
+    }
+   ],
+   "date_created": "2026-11-12",
+   "deadline_date": "2027-01-05",
+   "pdf_export_url": "/api/public/export/projects/22377/"
+  },
+  {
+   "displayID": "HCR/ZAF/2026/003",
+   "title": "Provision of Legal Assistance and Access to Justice for Asylum Seekers, Refugees and Stateless Persons in South Africa",
+   "countries": [
+    "South Africa"
+   ],
+   "agency_name": "UNHCR",
+   "specializations": [
+    {
+     "name": "Legal assistance and access to justice",
+     "category": "Protection"
+    }
+   ],
+   "date_created": "2026-11-30",
+   "deadline_date": "2026-12-30",
+   "pdf_export_url": "/api/public/export/projects/22549/"
+  },
+  {
+   "displayID": "CEF/TCD/2026/038",
+   "title": "Appel à manifestation d’intérêt pour la sélection ouverte d’organisations de la société civile partenaires pour la mise en œuvre du Programme de coopération UNICEF-Gouvernement du Tchad  2027–2030",
+   "countries": [
+    "Chad"
+   ],
+   "agency_name": "UNICEF",
+   "specializations": [
+    {
+     "name": "Adolescent health, including sexual and reproductive health",
+     "category": "Health"
+    },
+    {
+     "name": "Basic sanitation",
+     "category": "WASH and Environment"
+    },
+    {
+     "name": "Birth registration",
+     "category": "Protection"
+    }
+   ],
+   "date_created": "2026-12-02",
+   "deadline_date": "2026-12-31",
+   "pdf_export_url": "/api/public/export/projects/22565/"
+  },
+  {
+   "displayID": "CEF/URY/2026/011",
+   "title": "Montevideo Este (Casavalle): Centro de promoción, prevención y atención del bienestar psicoemocional y salud mental adolescente y juvenil, en el marco del Programa Ni silencio Ni tabú",
+   "countries": [
+    "Uruguay"
+   ],
+   "agency_name": "UNICEF",
+   "specializations": [
+    {
+     "name": "Health - general",
+     "category": "Health"
+    }
+   ],
+   "date_created": "2026-12-03",
+   "deadline_date": "2026-12-27",
+   "pdf_export_url": "/api/public/export/projects/22570/"
+  },
+  {
+   "displayID": "CEF/KEN/2026/040",
+   "title": "A partnership to provide technical support for large-scale food fortification (LSFF) programming at global, regional and country levels",
+   "countries": [
+    "Kenya"
+   ],
+   "agency_name": "UNICEF",
+   "specializations": [
+    {
+     "name": "Malnutrition prevention and treatment",
+     "category": "Nutrition"
+    },
+    {
+     "name": "Micronutrients",
+     "category": "Nutrition"
+    },
+    {
+     "name": "Nutrition - general",
+     "category": "Nutrition"
+    }
+   ],
+   "date_created": "2026-12-05",
+   "deadline_date": "2027-01-25",
+   "pdf_export_url": "/api/public/export/projects/22576/"
+  },
+  {
+   "displayID": "CEF/BDI/2026/022",
+   "title": "Amélioration de l’accès au paquet intégré d'interventions de nutrition dans le contexte humanitaire",
+   "countries": [
+    "Burundi"
+   ],
+   "agency_name": "UNICEF",
+   "specializations": [
+    {
+     "name": "Nutrition in emergencies",
+     "category": "Nutrition"
+    }
+   ],
+   "date_created": "2026-12-14",
+   "deadline_date": "2026-12-28",
+   "pdf_export_url": "/api/public/export/projects/22618/"
+  },
+  {
+   "displayID": "WFP/ETH/2026/013",
+   "title": "Support the Government and targeted communities in providing nutritious locally sourced foods for schoolchildren, including through the home-grown school feeding programme",
+   "countries": [
+    "Ethiopia"
+   ],
+   "agency_name": "WFP",
+   "specializations": [
+    {
+     "name": "Education - general",
+     "category": "Education"
+    },
+    {
+     "name": "School meals",
+     "category": "Education"
+    }
+   ],
+   "date_created": "2026-12-17",
+   "deadline_date": "2027-01-10",
+   "pdf_export_url": "/api/public/export/projects/22670/"
+  },
+  {
+   "displayID": "WFP/CAF/2026/018",
+   "title": "APPEL À PROPOSITION DES PROJETS  N°02/URT1_RCA_2026",
+   "countries": [
+    "Central African Republic"
+   ],
+   "agency_name": "WFP",
+   "specializations": [
+    {
+     "name": "Cash assistance",
+     "category": "Food Security"
+    },
+    {
+     "name": "Food assistance",
+     "category": "Food Security"
+    }
+   ],
+   "date_created": "2026-12-17",
+   "deadline_date": "2026-12-31",
+   "pdf_export_url": "/api/public/export/projects/22673/"
+  },
+  {
+   "displayID": "WFP/COG/2026/002",
+   "title": "Appel à Manifestation d'Interet pour toutes les activités du PAM Congo(Republique du Congo)",
+   "countries": [
+    "Congo"
+   ],
+   "agency_name": "WFP",
+   "specializations": [
+    {
+     "name": "Basic sanitation",
+     "category": "WASH and Environment"
+    },
+    {
+     "name": "Cash and voucher assistance",
+     "category": "Livelihoods"
+    },
+    {
+     "name": "Cash assistance",
+     "category": "Food Security"
+    }
+   ],
+   "date_created": "2026-12-17",
+   "deadline_date": "2027-01-07",
+   "pdf_export_url": "/api/public/export/projects/22678/"
+  },
+  {
+   "displayID": "CEF/TZA/2026/019",
+   "title": "Accelerating prevention, early detection and management of child wasting in priority regions of Tanzania",
+   "countries": [
+    "Tanzania, United Republic of"
+   ],
+   "agency_name": "UNICEF",
+   "specializations": [
+    {
+     "name": "Infant and young child feeding",
+     "category": "Nutrition"
+    },
+    {
+     "name": "Malnutrition prevention and treatment",
+     "category": "Nutrition"
+    },
+    {
+     "name": "Micronutrients",
+     "category": "Nutrition"
+    }
+   ],
+   "date_created": "2026-12-22",
+   "deadline_date": "2027-01-15",
+   "pdf_export_url": "/api/public/export/projects/22698/"
+  },
+  {
+   "displayID": "HCR/UGA/2026/001",
+   "title": "Joint management approach of Logistics Services to UNHCR Uganda",
+   "countries": [
+    "Uganda"
+   ],
+   "agency_name": "UNHCR",
+   "specializations": [
+    {
+     "name": "Operations management, coordination and support",
+     "category": "Logistics"
+    },
+    {
+     "name": "Vehicle workshop in the field (vehicle maintenance and servicing)",
+     "category": "Logistics"
+    },
+    {
+     "name": "Warehouse and inventory management",
+     "category": "Logistics"
+    }
+   ],
+   "date_created": "2026-12-22",
+   "deadline_date": "2027-01-29",
+   "pdf_export_url": "/api/public/export/projects/22701/"
+  }
+ ]
+}

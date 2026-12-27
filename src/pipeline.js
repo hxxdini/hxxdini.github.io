@@ -38,6 +38,7 @@ import { fetchAfd } from './sources/afd.js';
 import { fetchIcpac } from './sources/icpac.js';
 import { fetchGiz } from './sources/giz.js';
 import { fetchTed } from './sources/ted.js';
+import { fetchUnpp } from './sources/unpp.js';
 import { fetchLuxdev } from './sources/luxdev.js';
 import { fetchTenderyetu } from './sources/tenderyetu.js';
 import { fetchJobInRwanda, fetchJobInRwandaConsultancies } from './sources/jobinrwanda.js';
@@ -117,6 +118,8 @@ const SOURCES = [
   ['Kenya Rural Roads Authority (KeRRA) tenders', fetchKerra],
   // Norwegian Refugee Council's international tender list (DRC/Somalia/Kenya/Ethiopia/Uganda/South Sudan offices); country from tag or title, deadline only in PDFs so usually null. Plain HTTP, Crawl-delay 20 honoured.
   ['Norwegian Refugee Council (NRC)', fetchNrc],
+  // UN agencies' calls for NGO/CSO implementing partners (UNICEF, UNHCR, WFP, UNFPA, IOM...) from the UN Partner Portal's public JSON list; country + deadline from UNPP's own fields. Plain HTTP.
+  ['UN Partner Portal (UN calls for NGO partners)', fetchUnpp],
 ];
 
 const db = openDb();

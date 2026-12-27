@@ -54,6 +54,8 @@ const BY_SOURCE = {
   'TED (EU tenders for East Africa)': 'donor',
   // UN migration agency's country-office tenders (iom.int, browser relay).
   'IOM (International Organization for Migration)': 'donor',
+  // UN agencies' calls for NGO implementing partners (UNICEF, UNHCR, WFP, UNFPA...).
+  'UN Partner Portal (UN calls for NGO partners)': 'donor',
 };
 
 const SOURCE_LABELS = {
