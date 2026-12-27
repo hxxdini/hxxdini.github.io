@@ -1,13 +1,19 @@
-// Uganda-first landing page (/uganda-tenders.html), aimed at the search
-// "Uganda tenders today". Pure grouping so it can be tested without the DB:
+// "<Country> tenders today" landing pages (/uganda-tenders.html,
+// /kenya-tenders.html, /tanzania-tenders.html), aimed at the search
+// "<country> tenders today". Pure grouping so it can be tested without the DB:
 // tenders first seen in the last 24 hours, tenders closing in the next 7 days,
 // and category / buyer / district links that only point at pages seo.js writes.
 import { tenderCategoryLabel } from './normalize.js';
 import { buyerCountryGroups, buyerPageSlug, BUYER_PAGE_TITLES } from './buyer-type.js';
-import { tenderCategoryGroups, tenderCategoryPath } from './browse-links.js';
+import { slug, tenderCategoryGroups, tenderCategoryPath } from './browse-links.js';
 
-export const UGANDA_LANDING_PATH = 'uganda-tenders.html';
-const COUNTRY = 'Uganda';
+// Countries with a "tenders today" page, in link order. Uganda first (home
+// market), then the two biggest tender volumes.
+export const LANDING_COUNTRIES = ['Uganda', 'Kenya', 'Tanzania'];
+export function countryLandingPath(country) {
+  return `${slug(country)}-tenders.html`;
+}
+export const UGANDA_LANDING_PATH = countryLandingPath('Uganda');
 const DAY_MS = 86400000;
 
 function addDays(isoDate, days) {
@@ -16,7 +22,10 @@ function addDays(isoDate, days) {
 
 // rows: open leads (type, title, summary, countries, deadline, first_seen, ...);
 // countriesOf(row) -> canonical country names; now: Date of the build.
-export function ugandaLanding(rows, countriesOf, { now = new Date(), newWindowH = 24, closingDays = 7, limit = 40 } = {}) {
+// Districts are only filled where rows carry a district (Uganda today).
+export function countryLanding(rows, countriesOf, { country, now = new Date(), newWindowH = 24, closingDays = 7, limit = 40 } = {}) {
+  if (!country) throw new Error('countryLanding: country is required');
+  const COUNTRY = country;
   const today = now.toISOString().slice(0, 10);
   const weekEnd = addDays(today, closingDays);
   const since = now.getTime() - newWindowH * 3600000;
@@ -38,12 +47,14 @@ export function ugandaLanding(rows, countriesOf, { now = new Date(), newWindowH 
 
   const buyers = buyerCountryGroups(tenders, countriesOf)
     .filter((g) => g.country === COUNTRY)
-    .map((g) => ({ href: buyerPageSlug(g.key, 'uganda'), label: BUYER_PAGE_TITLES[g.key] ?? g.key, count: g.rows.length }));
+    .map((g) => ({ href: buyerPageSlug(g.key, slug(COUNTRY)), label: BUYER_PAGE_TITLES[g.key] ?? g.key, count: g.rows.length }));
 
   const districts = new Map();
   for (const row of tenders) if (row.district) districts.set(row.district, (districts.get(row.district) ?? 0) + 1);
 
   return {
+    country: COUNTRY,
+    path: countryLandingPath(COUNTRY),
     total: tenders.length,
     today,
     weekEnd,
@@ -55,4 +66,8 @@ export function ugandaLanding(rows, countriesOf, { now = new Date(), newWindowH 
     buyers,
     districts: [...districts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
   };
+}
+
+export function ugandaLanding(rows, countriesOf, options = {}) {
+  return countryLanding(rows, countriesOf, { ...options, country: 'Uganda' });
 }

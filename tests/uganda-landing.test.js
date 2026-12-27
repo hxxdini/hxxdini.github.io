@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ugandaLanding, UGANDA_LANDING_PATH } from '../src/uganda-landing.js';
+import { ugandaLanding, countryLanding, countryLandingPath, LANDING_COUNTRIES, UGANDA_LANDING_PATH } from '../src/uganda-landing.js';
 import { detectTenderCategory } from '../src/normalize.js';
 import { tenderCategoryPath } from '../src/browse-links.js';
 import { buyerPageSlug } from '../src/buyer-type.js';
@@ -53,3 +53,23 @@ const empty = ugandaLanding([], countriesOf, { now });
 assert.equal(empty.total, 0);
 assert.deepEqual([empty.fresh, empty.closing, empty.categories, empty.buyers], [[], [], [], []]);
 console.log('uganda-landing: ok');
+
+// Country pages beyond Uganda (Kenya, Tanzania) share the same grouping.
+assert.deepEqual(LANDING_COUNTRIES, ['Uganda', 'Kenya', 'Tanzania']);
+assert.equal(countryLandingPath('Kenya'), 'kenya-tenders.html');
+assert.equal(countryLandingPath('Tanzania'), 'tanzania-tenders.html');
+const ke = countryLanding(rows, countriesOf, { country: 'Kenya', now });
+assert.equal(ke.path, 'kenya-tenders.html');
+assert.equal(ke.total, 1, 'Kenya tenders only (grant excluded)');
+assert.equal(ke.newCount, 1);
+assert.equal(ke.closingCount, 1);
+assert.equal(ke.categories[0].href, tenderCategoryPath(buildCat, 'Kenya'));
+assert.deepEqual(ke.buyers, [], 'one government tender is below the buyer page minimum');
+// Buyer links use the country's own slug.
+const keRows = [0, 1, 2].map((i) => tender(`${build} K${i}`, { countries: ['Kenya'], source: 'Kenya e-GP (Treasury)' }));
+const ke3 = countryLanding(keRows, countriesOf, { country: 'Kenya', now });
+assert.ok(ke3.buyers.every((b) => b.href.endsWith('-kenya.html')), JSON.stringify(ke3.buyers));
+assert.equal(countryLanding(rows, countriesOf, { country: 'Tanzania', now }).total, 0);
+assert.equal(page.path, UGANDA_LANDING_PATH);
+assert.throws(() => countryLanding(rows, countriesOf, {}), /country is required/);
+console.log('country-landing: ok');
