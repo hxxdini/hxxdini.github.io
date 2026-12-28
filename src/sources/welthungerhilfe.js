@@ -48,7 +48,10 @@ export function parseWhhCountry(text) {
 
 // eu-supply detail page: <div class="ctm-content-label">Office:</div>
 // <p> [<city>] <br /> Welthungerhilfe Nepal </p>. The office name is the last
-// line of that paragraph.
+// line of that paragraph. Head-office calls (e.g. PID 464471, hygiene kits for
+// UNHRD Dubai, 2026-12) list the Bonn address instead: "Deutsche Welthungerhilfe
+// e. V. / Friedrich-Ebert-Strasse 1 / 53173 Bonn / Germany". That is a real,
+// non-East-Africa office, not a missing one, so it maps to 'Germany'.
 export function parseWhhOffice(html) {
   const m = (html ?? '').match(/ctm-content-label">\s*Office:\s*<\/div>\s*<p>([\s\S]*?)<\/p>/i);
   if (!m) return null;
@@ -57,6 +60,7 @@ export function parseWhhOffice(html) {
     const c = line.match(/^Welthungerhilfe[\s,]+(.+)$/i)?.[1]?.trim();
     if (c) return c;
   }
+  if (lines.some((l) => /^Deutsche Welthungerhilfe\b/i.test(l))) return 'Germany';
   return null;
 }
 

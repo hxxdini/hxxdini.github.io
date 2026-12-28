@@ -44,6 +44,15 @@ assert.equal(parseWhhOffice(fx('welthungerhilfe-detail-nepal.html')), 'Nepal'); 
 assert.equal(parseWhhOffice(fx('welthungerhilfe-detail-jordan.html')), 'Jordan'); // city + office
 assert.equal(parseWhhOffice('<div class="ctm-content-label">Office:</div><p> Kampala <br /> Welthungerhilfe Uganda </p>'), 'Uganda');
 assert.equal(parseWhhOffice('<html>no office</html>'), null);
+// Head-office call (PID 464471): Bonn address, no 'Welthungerhilfe <Country>' line.
+const hq = '<div class="ctm-content-label">Office:</div>\n<p>\n  <br />\nDeutsche Welthungerhilfe e. V.        <br />\nFriedrich-Ebert-Strasse 1        <br />\n53173 Bonn        <br />\nGermany\n</p>';
+assert.equal(parseWhhOffice(hq), 'Germany');
+{
+  const items = [{ url: 'u', title: 'Hygiene kits', office: null, deadline: '2027-01-21', published: '2026-12-22', pid: '464471' }];
+  const errs = await resolveWhhOffices(items, { today: '2026-12-29', getDetail: async () => hq, pauseMs: 0 });
+  assert.deepEqual(errs, []); // not partial
+  assert.equal(whhRecords(items, '2026-12-29').length, 0); // outside East Africa
+}
 
 {
   const items = parseWhhItems(html);
