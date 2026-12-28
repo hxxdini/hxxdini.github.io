@@ -52,10 +52,18 @@ assert.equal(capped.closingCount, 3);
 const empty = ugandaLanding([], countriesOf, { now });
 assert.equal(empty.total, 0);
 assert.deepEqual([empty.fresh, empty.closing, empty.categories, empty.buyers], [[], [], [], []]);
+// Rwanda/Ethiopia (added 2026-12-29): same grouping; a country with no tenders gives total 0 (seo.js skips the page and its links).
+const rw = countryLanding([...rows, tender(ict, { countries: ['Rwanda'], deadline: '2026-12-30' })], countriesOf, { country: 'Rwanda', now });
+assert.equal(rw.path, 'rwanda-tenders.html');
+assert.equal(rw.total, 1);
+assert.equal(rw.closingCount, 1);
+assert.equal(countryLanding(rows, countriesOf, { country: 'Ethiopia', now }).total, 0);
 console.log('uganda-landing: ok');
 
 // Country pages beyond Uganda (Kenya, Tanzania) share the same grouping.
-assert.deepEqual(LANDING_COUNTRIES, ['Uganda', 'Kenya', 'Tanzania']);
+assert.deepEqual(LANDING_COUNTRIES, ['Uganda', 'Kenya', 'Tanzania', 'Rwanda', 'Ethiopia']);
+assert.equal(countryLandingPath('Rwanda'), 'rwanda-tenders.html');
+assert.equal(countryLandingPath('Ethiopia'), 'ethiopia-tenders.html');
 assert.equal(countryLandingPath('Kenya'), 'kenya-tenders.html');
 assert.equal(countryLandingPath('Tanzania'), 'tanzania-tenders.html');
 const ke = countryLanding(rows, countriesOf, { country: 'Kenya', now });

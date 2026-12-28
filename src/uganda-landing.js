@@ -9,7 +9,7 @@ import { slug, tenderCategoryGroups, tenderCategoryPath } from './browse-links.j
 
 // Countries with a "tenders today" page, in link order. Uganda first (home
 // market), then the two biggest tender volumes.
-export const LANDING_COUNTRIES = ['Uganda', 'Kenya', 'Tanzania'];
+export const LANDING_COUNTRIES = ['Uganda', 'Kenya', 'Tanzania', 'Rwanda', 'Ethiopia'];
 export function countryLandingPath(country) {
   return `${slug(country)}-tenders.html`;
 }

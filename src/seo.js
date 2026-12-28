@@ -374,16 +374,17 @@ const landingSourcesText = {
   Uganda: "Uganda's government procurement portals (eGP and GPP), district and municipal councils, NGOs, UN agencies and donors",
 };
 const ugandaPaths = [];
-for (const country of LANDING_COUNTRIES) {
-  const ug = countryLanding(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName), { country });
-  if (!ug.total) continue;
+// Build every country first so the 'Also:' links only name pages that get written.
+const landings = LANDING_COUNTRIES.map((country) => [country, countryLanding(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName), { country })]).filter(([, l]) => l.total);
+const landingWritten = new Set(landings.map(([c]) => c));
+for (const [country, ug] of landings) {
   const name = escapeHtml(country);
   const ugCards = (group) => group.map((row) => `<article class="card"><span class="kicker">${escapeHtml(tenderCategoryLabel(detectTenderCategory(row.title, row.summary)))}${buyerType(row) ? ` · ${escapeHtml(buyerType(row).label)}` : ''} · ${escapeHtml(row.source)}</span><h2><a href="/${leadPath(row.id)}">${escapeHtml(row.title)}</a></h2><p>${escapeHtml(row.funder || (row.summary ? String(row.summary).split(' — ')[0] : 'Buyer not listed'))} · Deadline: ${escapeHtml(row.deadline || 'not listed')}</p></article>`).join('');
   const ugMore = (shown, count, what) => (count > shown ? `<p class="notice">Showing ${shown} of ${count} ${what}. Browse by category below for the rest.</p>` : '');
   const ugLinks = (items) => `<div class="links">${items.map((i) => `<a href="/${i.href}">${escapeHtml(i.label)} (${i.count})</a>`).join('')}</div>`;
   const ugDistricts = country === 'Uganda' && ug.districts.length ? `<section class="panel"><h2>By district</h2><div class="links">${ug.districts.slice(0, 30).map((d) => `<a href="/${districtPath(d.name)}">${escapeHtml(d.name)} (${d.count})</a>`).join('')}</div><p><a href="/tenders/uganda/index.html">All districts</a></p></section>` : '';
   const sourcesText = landingSourcesText[country] ?? `government procurement portals and agencies, NGOs, UN agencies and donors in ${country}`;
-  const others = LANDING_COUNTRIES.filter((c) => c !== country).map((c) => `<a href="/${countryLandingPath(c)}">${escapeHtml(c)} tenders today</a>`).join(' · ');
+  const others = LANDING_COUNTRIES.filter((c) => c !== country && landingWritten.has(c)).map((c) => `<a href="/${countryLandingPath(c)}">${escapeHtml(c)} tenders today</a>`).join(' · ');
   write(ug.path, document({
     title: `${country} tenders today: new and closing this week`,
     description: `${ug.total} open tenders in ${country}: ${ug.newCount} new in the last 24 hours, ${ug.closingCount} closing by ${ug.weekEnd}. From ${sourcesText.replace(/^Uganda's /, 'the ')}, refreshed every four hours.`,
