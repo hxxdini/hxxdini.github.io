@@ -47,6 +47,7 @@ import { fetchMediacongo } from './sources/mediacongo.js';
 import { fetchKenyaEgp } from './sources/kenya_egp.js';
 import { verifyFundsForNgos, verifyWebRadarFundsForNgos, isCallPost, isCallLead } from './sources/fundsforngos_verify.js';
 import { computeStaleSources, computeSilentZeros, STALE_HOURS, SILENT_ZERO_RUNS } from './stale.js';
+import { refreshPlans } from './plans.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SUMMARY_PATH = process.env.SUMMARY_PATH || path.join(ROOT, '.run-summary.json');
@@ -205,6 +206,17 @@ try {
 }
 
 hideNonCalls();
+
+// Uganda procurement plans ("upcoming tenders"): own table, once a day (src/plans.js).
+process.stdout.write('→ Uganda procurement plans ... ');
+{
+  const p = await refreshPlans(db);
+  if (!p) console.log('fresh, skipped');
+  else {
+    perSource.push(p);
+    console.log(p.error ? `FAILED: ${p.error}` : `${p.fetched} plan lines, ${p.planned} upcoming, ${p.added} new${p.warning ? ` (${p.warning})` : ''}`);
+  }
+}
 
 // "live" mirrors exactly what site.js/digest.js show as the live count: EA-relevant,
 // plus either a future deadline or no parsed deadline but seen in the last 14 days.

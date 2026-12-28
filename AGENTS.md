@@ -16,7 +16,7 @@ design decisions.
 
 ## Stack
 
-Plain Node (ESM), one dependency (`fast-xml-parser`), SQLite at
+Plain Node (ESM), two dependencies (`fast-xml-parser`, and SheetJS `xlsx` from cdn.sheetjs.com for PPDA's procurement-plan .xls files), SQLite at
 `data/fundradar.db`. HTTP goes through curl with retries (`src/http.js`).
 
 ## Commands

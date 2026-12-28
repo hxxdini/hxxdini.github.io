@@ -10,6 +10,9 @@ import { UGANDA_DISTRICTS, districtSlug } from './uganda-districts.js';
 import { buyerType, buyerCountryGroups, buyerPageSlug, buyerPagesForRow } from './buyer-type.js';
 import { slug, tenderCategoryGroups, tenderCategoryPath } from './browse-links.js';
 import { countryLanding, countryLandingPath, LANDING_COUNTRIES, UGANDA_LANDING_PATH } from './uganda-landing.js';
+import { upcomingRows } from './plans.js';
+import { groupUpcoming, ugxShort, UPCOMING_DIR, UPCOMING_INDEX } from './upcoming.js';
+import { planItemsUrl, PLANS_PAGE } from './sources/uganda_plans.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -161,7 +164,16 @@ const rows = db.prepare(`SELECT id, title, url, summary, funder, source, type, d
 // honest empty state) between procurement seasons.
 const districtTotals = db.prepare(`SELECT district, region, COUNT(*) total FROM opportunities
   WHERE district IS NOT NULL AND type = 'tender' GROUP BY district, region`).all();
+const upcoming = groupUpcoming(upcomingRows(db));
 db.close();
+const upcomingByDistrict = new Map(upcoming.districts.map((d) => [d.district, d]));
+const upcomingByEntity = new Map(upcoming.buyers.map((b) => [b.entity, b]));
+// Link from district pages to that district's procurement plans.
+const upcomingDistrictPanel = (district) => {
+  const d = upcomingByDistrict.get(district);
+  if (!d) return '';
+  return `<section class="panel"><span class="kicker">Coming up · procurement plans ${escapeHtml(upcoming.fy ?? '')}</span><h2>${d.count} planned ${d.count === 1 ? 'purchase' : 'purchases'} not yet tendered</h2><p>What local governments in ${escapeHtml(district)} plan to buy this financial year. Prepare before the tender is advertised.</p><div class="links">${d.buyers.map((e) => `<a href="/${upcomingByEntity.get(e).path}">${escapeHtml(e)} (${upcomingByEntity.get(e).rows.length})</a>`).join('')}</div></section>`;
+};
 const live = new Set(rows.map((row) => row.id));
 const tenderGroups = tenderCategoryGroups(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName));
 const tenderCategoryTotals = new Map();
@@ -288,7 +300,7 @@ for (const { district, region, total } of districtTotals) {
     : `<div class="panel"><h2>${escapeHtml(EMPTY_DISTRICT)}</h2><p>BidRadar has tracked ${total} ${total === 1 ? 'tender' : 'tenders'} from ${escapeHtml(district)} so far. New ones appear here as soon as they are posted on the eGP or GPP portals.</p><p class="actions"><a class="cta" href="${channelLink}" rel="noopener">Get alerts on Telegram ↗</a><a class="cta ghost" href="/tenders/uganda/index.html">Other districts</a></p></div>`;
   write(relative, document({ title, description, canonical: `${BASE}/${relative}`, noindex: group.length === 0, body: {
     hero: `<span class="eyebrow">Tenders · Uganda${region && region !== district ? ` · ${escapeHtml(region)}` : ''}</span><h1>${escapeHtml(title)}</h1><p>Tenders from the district local government and the city, municipal and town councils in ${escapeHtml(district)}. The district is read from the procuring entity's name; national agencies are not listed by district.</p>`,
-    main: `<section aria-label="Open tenders">${list}<p class="notice">Always read the full notice on the source portal before bidding.</p></section><div style="margin-top:15px">${channelBox}${helpBox(null)}</div>`,
+    main: `<section aria-label="Open tenders">${list}<p class="notice">Always read the full notice on the source portal before bidding.</p></section><div style="margin-top:15px">${upcomingDistrictPanel(district)}${channelBox}${helpBox(null)}</div>`,
   } }));
   if (group.length) districtPaths.push(relative);
 }
@@ -301,9 +313,57 @@ const districtByRegion = regionOrder.map((region) => {
 const openDistrictTotal = [...districtOpen.values()].reduce((n, g) => n + g.length, 0);
 write('tenders/uganda/index.html', document({ title: 'Uganda tenders by district', description: 'Open tenders from Uganda district local governments, cities and municipal councils, grouped by district and sub-region.', canonical: `${BASE}/tenders/uganda/index.html`, body: {
   hero: '<span class="eyebrow">Tenders · Uganda</span><h1>Uganda tenders by district.</h1><p>Tenders from district local governments, cities and municipal councils, grouped by sub-region. Refreshed every four hours from the eGP and GPP portals.</p>',
-  main: `${openDistrictTotal ? '' : `<div class="panel"><h2>${escapeHtml(EMPTY_DISTRICT)}</h2><p>District pages below show what each district has posted before and fill up again when the new season starts.</p></div>`}${districtByRegion || '<div class="panel"><p>No district tenders tracked yet.</p></div>'}<p class="notice">${openDistrictTotal} open district ${openDistrictTotal === 1 ? 'tender' : 'tenders'}. The district comes from the procuring entity's name. Ministries and national agencies are not listed by district: see <a href="/tenders/index.html">tenders by category</a>.</p>`,
+  main: `${upcoming.total ? `<div class="panel"><span class="kicker">Coming up</span><h2>${upcoming.total.toLocaleString('en-US')} upcoming tenders</h2><p>Purchases in this year's procurement plans that haven't been advertised yet.</p><a class="cta ghost" href="/${UPCOMING_INDEX}">See upcoming tenders</a></div>` : ''}${openDistrictTotal ? '' : `<div class="panel"><h2>${escapeHtml(EMPTY_DISTRICT)}</h2><p>District pages below show what each district has posted before and fill up again when the new season starts.</p></div>`}${districtByRegion || '<div class="panel"><p>No district tenders tracked yet.</p></div>'}<p class="notice">${openDistrictTotal} open district ${openDistrictTotal === 1 ? 'tender' : 'tenders'}. The district comes from the procuring entity's name. Ministries and national agencies are not listed by district: see <a href="/tenders/index.html">tenders by category</a>.</p>`,
 } }));
 districtPaths.push('tenders/uganda/index.html');
+
+// Upcoming tenders: lines from Uganda's procurement plans (src/plans.js) that
+// haven't gone to tender yet. One overview page and one page per buyer. Plan
+// lines have no notice or deadline, so they never get lead pages or count as
+// open tenders anywhere else.
+const upcomingPaths = [];
+{
+  const fyLabel = upcoming.fy ? upcoming.fy.replace(/^(\d{4})-\d{2}(\d{2})$/, '$1/$2') : '';
+  const what = `<p class="notice">Every public body in Uganda files an annual procurement plan with PPDA listing what it will buy. Each line below is planned but not yet advertised: there is no tender notice or deadline yet. Estimates are the buyer's own budget figures. Lines drop off here once PPDA's open data shows they went to tender. Source: <a href="${PLANS_PAGE}" rel="noopener">PPDA Government Procurement Portal</a>, open-competition lines only, refreshed daily.</p>`;
+  const prepare = `<aside class="panel"><span class="kicker">Get ready early</span><h2>Bid on these before your competitors know about them</h2><p>Line up your registration, tax clearance, bid security and past-contract evidence now, so you can bid in days, not weeks, when the notice comes out.</p><p class="actions"><a class="cta" href="/alerts.html">Get told when it opens</a><a class="cta ghost" href="/bid-desk.html">Bid Desk</a></p></aside>`;
+  const typeLine = (b) => b.byType.map((g) => `${g.items.length} ${escapeHtml(g.type.toLowerCase())}`).join(' · ');
+  const item = (r) => `<li><strong>${escapeHtml(r.subject)}</strong><br><span class="notice">${[r.method, ugxShort(r.estimated_amount) && `est. ${ugxShort(r.estimated_amount)}`, r.funding_source].filter(Boolean).map(escapeHtml).join(' · ')}</span></li>`;
+  for (const b of upcoming.buyers) {
+    const title = `${b.entity}: upcoming tenders ${fyLabel}`;
+    const description = `${b.rows.length} purchases ${b.entity} plans to make in financial year ${fyLabel} that haven't been tendered yet. From its procurement plan on PPDA's portal.`;
+    write(b.path, document({ title, description, canonical: `${BASE}/${b.path}`, body: {
+      hero: `<span class="eyebrow">Upcoming tenders · Uganda${b.district ? ` · ${escapeHtml(b.district)}` : ''} · FY ${escapeHtml(fyLabel)}</span><h1>${escapeHtml(b.entity)}: what it plans to buy.</h1><p>${b.rows.length} planned ${b.rows.length === 1 ? 'purchase' : 'purchases'} not yet tendered: ${typeLine(b)}.</p>`,
+      main: `${b.byType.map((g) => `<section class="panel"><h2>${escapeHtml(g.type)} (${g.items.length})</h2><ul class="docs">${g.items.map(item).join('')}</ul></section>`).join('')}
+<p class="notice"><a href="${escapeHtml(planItemsUrl(b.plan_id, b.fy))}" rel="noopener">Download ${escapeHtml(b.entity)}'s plan from PPDA (.xls)</a>${b.district ? ` · <a href="/${districtPath(b.district)}">Open tenders in ${escapeHtml(b.district)}</a>` : ''} · <a href="/${UPCOMING_INDEX}">All upcoming tenders</a></p>${what}<div style="margin-top:15px">${prepare}${channelBox}</div>`,
+    } }));
+    upcomingPaths.push(b.path);
+  }
+  // Buyers whose remaining lines all went to tender keep a noindex page.
+  const current = new Set(upcomingPaths.map((p) => path.basename(p)));
+  fs.mkdirSync(path.join(DOCS, UPCOMING_DIR), { recursive: true });
+  for (const file of fs.readdirSync(path.join(DOCS, UPCOMING_DIR)).filter((n) => n.endsWith('.html') && n !== 'index.html' && !current.has(n))) {
+    const relative = `${UPCOMING_DIR}/${file}`;
+    write(relative, document({ title: 'Nothing upcoming here right now', description: 'This buyer has no planned purchases left that are not yet tendered.', canonical: `${BASE}/${relative}`, noindex: true,
+      body: { hero: '<span class="eyebrow">Upcoming tenders · Uganda</span><h1>Nothing upcoming here right now.</h1>', main: `<div class="panel"><p>Everything in this buyer's plan has gone to tender or was removed from the plan. Look for its tenders among the open ones.</p><p class="actions"><a class="cta" href="/${UGANDA_LANDING_PATH}">Uganda tenders today</a><a class="cta ghost" href="/${UPCOMING_INDEX}">All upcoming tenders</a></p></div>` },
+    }));
+  }
+  const buyerLinks = (list) => `<div class="links">${list.map((b) => `<a href="/${b.path}">${escapeHtml(b.entity)} (${b.rows.length})</a>`).join('')}</div>`;
+  const local = upcoming.buyers.filter((b) => b.district);
+  const national = upcoming.buyers.filter((b) => !b.district);
+  write(UPCOMING_INDEX, document({
+    title: `Upcoming tenders in Uganda ${fyLabel}: procurement plans`,
+    description: upcoming.total
+      ? `${upcoming.total.toLocaleString('en-US')} purchases planned by ${upcoming.buyers.length} Ugandan public bodies for FY ${fyLabel} that haven't been tendered yet. From PPDA procurement plans, refreshed daily.`
+      : 'Purchases planned by Ugandan public bodies that have not been tendered yet, from PPDA procurement plans.',
+    canonical: `${BASE}/${UPCOMING_INDEX}`,
+    noindex: upcoming.total === 0,
+    body: {
+      hero: `<span class="eyebrow">Upcoming tenders · Uganda${fyLabel ? ` · FY ${escapeHtml(fyLabel)}` : ''}</span><h1>Upcoming tenders in Uganda.</h1><p>${upcoming.total ? `${upcoming.total.toLocaleString('en-US')} purchases that ${upcoming.buyers.length} public bodies plan to make this financial year and haven't advertised yet.` : 'No procurement plan lines loaded yet.'}</p><p class="actions"><a class="cta" href="${channelLink}" rel="noopener">Get tenders on Telegram ↗</a></p>`,
+      main: `${upcoming.types.length ? `<section class="panel"><h2>By type</h2><p>${upcoming.types.map((t) => `${t.count.toLocaleString('en-US')} ${escapeHtml(t.type.toLowerCase())}`).join(' · ')}</p></section>` : ''}${national.length ? `<section class="panel"><h2>Ministries and national agencies</h2>${buyerLinks(national)}</section>` : ''}${local.length ? `<section class="panel"><h2>Districts, cities and municipalities</h2>${buyerLinks(local)}</section>` : ''}${what}<div style="margin-top:15px">${prepare}</div>`,
+    },
+  }));
+  if (upcoming.total) upcomingPaths.push(UPCOMING_INDEX);
+}
 
 // "<Country> tenders today" landing pages (Uganda, Kenya, Tanzania). New in the
 // last 24 hours, closing in the next 7 days, then links into the category,
@@ -331,7 +391,7 @@ for (const country of LANDING_COUNTRIES) {
       hero: `<span class="eyebrow">Tenders · ${name} · ${escapeHtml(ug.today)}</span><h1>${name} tenders today.</h1><p>${ug.total} open tenders from ${escapeHtml(sourcesText)}. Refreshed every four hours.</p><p class="actions"><a class="cta" href="${channelLink}" rel="noopener">Get them every morning on Telegram ↗</a></p>`,
       main: `<section aria-label="New tenders"><h2>${ug.newCount ? `${ug.newCount} new in the last 24 hours` : `No new ${name} tenders in the last 24 hours`}</h2>${ug.fresh.length ? `<div class="list">${ugCards(ug.fresh)}</div>${ugMore(ug.fresh.length, ug.newCount, 'new tenders')}` : '<p class="notice">Check back after the next update, or browse the open tenders below.</p>'}</section>
 <section aria-label="Closing this week" style="margin-top:15px"><h2>${ug.closingCount} closing by ${escapeHtml(ug.weekEnd)}</h2>${ug.closing.length ? `<div class="list">${ugCards(ug.closing)}</div>${ugMore(ug.closing.length, ug.closingCount, 'tenders closing this week')}` : `<p class="notice">No ${name} tenders with a listed deadline in the next 7 days.</p>`}</section>
-${ug.categories.length ? `<section class="panel" style="margin-top:15px"><h2>By category</h2>${ugLinks(ug.categories)}</section>` : ''}${ug.buyers.length ? `<section class="panel"><h2>By buyer</h2>${ugLinks(ug.buyers)}</section>` : ''}${ugDistricts}
+${ug.categories.length ? `<section class="panel" style="margin-top:15px"><h2>By category</h2>${ugLinks(ug.categories)}</section>` : ''}${ug.buyers.length ? `<section class="panel"><h2>By buyer</h2>${ugLinks(ug.buyers)}</section>` : ''}${ugDistricts}${country === 'Uganda' && upcoming.total ? `<section class="panel"><span class="kicker">Coming up</span><h2>${upcoming.total.toLocaleString('en-US')} upcoming tenders</h2><p>What ${upcoming.buyers.length} public bodies plan to buy this year and haven't advertised yet, from their procurement plans.</p><a class="cta ghost" href="/${UPCOMING_INDEX}">See upcoming tenders</a></section>` : ''}
 <p class="notice">Categories and buyer types are worked out automatically from each notice. Always read the full notice on the source portal before bidding. Also: ${others}.</p><div style="margin-top:15px">${channelBox}${helpBox(null)}</div>`,
     },
   }));
@@ -372,7 +432,7 @@ write('alerts.html', document({ title: 'Tender alerts for your business', descri
 } }));
 const offerPaths = ['bid-desk.html', 'alerts.html'];
 
-const sitemapPaths = ['index.html', 'for-you.html', ...ugandaPaths, ...offerPaths, ...leadPaths, ...landingPaths, ...tenderPaths, ...districtPaths];
+const sitemapPaths = ['index.html', 'for-you.html', ...ugandaPaths, ...offerPaths, ...leadPaths, ...landingPaths, ...tenderPaths, ...districtPaths, ...upcomingPaths];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.map((relative) => `  <url><loc>${BASE}/${escapeHtml(relative)}</loc></url>`).join('\n')}\n</urlset>\n`);
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${BASE}/sitemap.xml\n`);
-console.log(`SEO pages: ${leadPaths.length} live leads, ${landingPaths.length} landing pages, ${tenderPaths.length} tender category pages, ${districtTotals.length} district pages, ${sitemapPaths.length} sitemap URLs`);
+console.log(`SEO pages: ${leadPaths.length} live leads, ${landingPaths.length} landing pages, ${tenderPaths.length} tender category pages, ${districtTotals.length} district pages, ${upcomingPaths.length} upcoming-tender pages, ${sitemapPaths.length} sitemap URLs`);
