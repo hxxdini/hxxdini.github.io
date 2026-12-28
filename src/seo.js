@@ -13,6 +13,7 @@ import { countryLanding, countryLandingPath, LANDING_COUNTRIES, UGANDA_LANDING_P
 import { upcomingRows } from './plans.js';
 import { groupUpcoming, ugxShort, UPCOMING_DIR, UPCOMING_INDEX } from './upcoming.js';
 import { planItemsUrl, PLANS_PAGE } from './sources/uganda_plans.js';
+import { toolkitScript, TOOLKIT_CSS, SBD_INDEX } from './toolkit.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -87,7 +88,7 @@ const css = `:root{--ink:#102522;--muted:#65736e;--paper:#f3f5ef;--surface:#fff;
 function document({ title, description, canonical, body, structured, noindex = false }) {
   const text = escapeHtml(title);
   const descriptionText = escapeHtml(description);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#102522"><title>${text} · BidRadar EA</title><meta name="description" content="${descriptionText}"><link rel="canonical" href="${escapeHtml(canonical)}"><meta property="og:type" content="article"><meta property="og:title" content="${text} · BidRadar EA"><meta property="og:description" content="${descriptionText}"><meta property="og:url" content="${escapeHtml(canonical)}">${noindex ? '<meta name="robots" content="noindex,follow">' : ''}${structured ? `<script type="application/ld+json">${structured}</script>` : ''}<style>${css}</style></head><body><header class="mast"><div class="shell bar"><a class="brand" href="/index.html"><span class="mark">B</span>BidRadar EA</a><a href="/for-you.html">Find calls for you ↗</a></div><div class="shell hero">${body.hero}</div></header><main class="shell">${body.main}</main><footer><div class="shell">BidRadar is a discovery guide. Verify deadlines, terms and eligibility with the original source. <a href="/index.html">Full feed</a> · <a href="/funding/index.html">Browse by country and audience</a> · <a href="/tenders/index.html">Tenders by category</a> · <a href="/bid-desk.html">Bid Desk</a> · <a href="/alerts.html">Alerts</a></div></footer></body></html>\n`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#102522"><title>${text} · BidRadar EA</title><meta name="description" content="${descriptionText}"><link rel="canonical" href="${escapeHtml(canonical)}"><meta property="og:type" content="article"><meta property="og:title" content="${text} · BidRadar EA"><meta property="og:description" content="${descriptionText}"><meta property="og:url" content="${escapeHtml(canonical)}">${noindex ? '<meta name="robots" content="noindex,follow">' : ''}${structured ? `<script type="application/ld+json">${structured}</script>` : ''}<style>${css}</style></head><body><header class="mast"><div class="shell bar"><a class="brand" href="/index.html"><span class="mark">B</span>BidRadar EA</a><a href="/for-you.html">Find calls for you ↗</a></div><div class="shell hero">${body.hero}</div></header><main class="shell">${body.main}</main><footer><div class="shell">BidRadar is a discovery guide. Verify deadlines, terms and eligibility with the original source. <a href="/index.html">Full feed</a> · <a href="/funding/index.html">Browse by country and audience</a> · <a href="/tenders/index.html">Tenders by category</a> · <a href="/toolkit/index.html">Bid toolkit</a> · <a href="/bid-desk.html">Bid Desk</a> · <a href="/alerts.html">Alerts</a></div></footer></body></html>\n`;
 }
 
 function write(relative, content) {
@@ -325,7 +326,7 @@ const upcomingPaths = [];
 {
   const fyLabel = upcoming.fy ? upcoming.fy.replace(/^(\d{4})-\d{2}(\d{2})$/, '$1/$2') : '';
   const what = `<p class="notice">Every public body in Uganda files an annual procurement plan with PPDA listing what it will buy. Each line below is planned but not yet advertised: there is no tender notice or deadline yet. Estimates are the buyer's own budget figures. Lines drop off here once PPDA's open data shows they went to tender. Source: <a href="${PLANS_PAGE}" rel="noopener">PPDA Government Procurement Portal</a>, open-competition lines only, refreshed daily.</p>`;
-  const prepare = `<aside class="panel"><span class="kicker">Get ready early</span><h2>Bid on these before your competitors know about them</h2><p>Line up your registration, tax clearance, bid security and past-contract evidence now, so you can bid in days, not weeks, when the notice comes out.</p><p class="actions"><a class="cta" href="/alerts.html">Get told when it opens</a><a class="cta ghost" href="/bid-desk.html">Bid Desk</a></p></aside>`;
+  const prepare = `<aside class="panel"><span class="kicker">Get ready early</span><h2>Bid on these before your competitors know about them</h2><p>Line up your registration, tax clearance, bid security and past-contract evidence now, so you can bid in days, not weeks, when the notice comes out.</p><p class="actions"><a class="cta" href="/toolkit/index.html">Bid checklist and planner</a><a class="cta ghost" href="/alerts.html">Get told when it opens</a></p></aside>`;
   const typeLine = (b) => b.byType.map((g) => `${g.items.length} ${escapeHtml(g.type.toLowerCase())}`).join(' · ');
   const item = (r) => `<li><strong>${escapeHtml(r.subject)}</strong><br><span class="notice">${[r.method, ugxShort(r.estimated_amount) && `est. ${ugxShort(r.estimated_amount)}`, r.funding_source].filter(Boolean).map(escapeHtml).join(' · ')}</span></li>`;
   for (const b of upcoming.buyers) {
@@ -414,6 +415,7 @@ write('bid-desk.html', document({ title: 'Bid Desk: help writing tenders and gra
   `Pay by ${escapeHtml(CONTACT.momoDisplay)} to start. We confirm receipt on WhatsApp.`,
   'You receive the drafts with one round of revisions, well before the deadline. You sign and submit.',
 ])}<p class="notice">Send requests at least 5 working days before the deadline. We help you submit a stronger bid; the buyer decides the award, so no result can be guaranteed. Your documents stay confidential.</p></section>
+<section class="panel"><h2>Doing it yourself?</h2><p>Use the free <a href="/toolkit/index.html">bid checklist and deadline planner</a>, built from PPDA's standard bidding documents.</p></section>
 <section class="panel"><h2>Find a tender first</h2><p>Browse open tenders by country and line of business, or get new ones every morning on Telegram.</p><p class="actions"><a class="cta" href="/tenders/index.html">Open tenders</a><a class="cta ghost" href="${channelLink}" rel="noopener">Join @${CONTACT.telegramChannel} ↗</a></p></section>`,
 } }));
 
@@ -430,7 +432,29 @@ write('alerts.html', document({ title: 'Tender alerts for your business', descri
   'Your alerts start the same day.',
 ])}<p class="notice">Every alert links to the original notice. Always confirm the details and deadline with the buyer.</p></section>`,
 } }));
-const offerPaths = ['bid-desk.html', 'alerts.html'];
+// Free bid toolkit: PPDA checklist + deadline planner, all in the browser (src/toolkit.js).
+const sel = (id, label, options) => `<label>${label}<select id="${id}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
+write('toolkit/index.html', document({
+  title: 'Bid toolkit: PPDA bid checklist and deadline planner (Uganda)',
+  description: 'Free bid checklist built from PPDA\'s 2026 standard bidding documents for supplies, works and services, plus a deadline planner with bid security expiry and calendar reminders. No sign-up.',
+  canonical: `${BASE}/toolkit/index.html`,
+  body: {
+    hero: '<span class="eyebrow">BidRadar bid toolkit · free</span><h1>Don\'t lose a tender to a missing form.</h1><p>Most rejected bids fail the paperwork checks before price is even read. Tick off what PPDA\'s standard bidding documents ask for, and plan your bid back from the deadline. Free, no sign-up; your ticks stay on your phone.</p>',
+    main: `<style>${TOOLKIT_CSS}</style>
+<section class="panel" id="checklist"><span class="kicker">Tool 1</span><h2>Bid checklist</h2><p>For Uganda government tenders under open or restricted bidding. Missing any item under "Forms" gets a bid rejected at the first check.</p>
+<div class="form noprint">${sel('ck-type', 'What is the tender for?', [['supplies', 'Supplies (goods)'], ['works', 'Works (construction)'], ['services', 'Non-consultancy services']])}${sel('ck-who', 'Who is bidding?', [['company', 'A company'], ['individual', 'An individual'], ['jv', 'A joint venture (JV)']])}<label class="check"><input type="checkbox" id="ck-ppda"> Registered with PPDA</label></div>
+<p><strong id="ck-progress"></strong></p><div id="ck-list"></div>
+<p class="actions noprint"><button class="cta" id="ck-print" type="button">Print or save as PDF</button><button class="cta ghost" id="ck-reset" type="button">Clear ticks</button></p>
+<p class="notice">From PPDA's 2026 standard bidding document (<a id="ck-source" href="${SBD_INDEX}" rel="noopener">download it from PPDA</a>), Section 3 and the Instructions to Bidders. Each tender's own Bid Data Sheet can add to or change this list, and that always wins: read it first. Quotation (RFQ) and micro procurements ask for less.</p></section>
+<section class="panel" id="planner"><span class="kicker">Tool 2</span><h2>Deadline planner</h2><p>Enter the bid deadline and get a plan worked back from it, plus the date your bid security must stay valid until.</p>
+<div class="form">${'<label>Tender name (optional)<input id="pl-title" placeholder="e.g. Supply of desks, Pakwach DLG"></label><label>Bid deadline<input type="date" id="pl-deadline"></label><label>Bid validity (days, from the Bid Data Sheet)<input type="number" id="pl-validity" min="0" max="365" placeholder="e.g. 120"></label>'}</div>
+<div id="pl-out"></div><p class="actions noprint"><button class="cta" id="pl-ics" type="button" hidden>Add to my calendar (.ics)</button></p>
+<p class="notice">The lead times are BidRadar's suggestions, in working days (weekends skipped; public holidays are not). The bid security date follows the PPDA Bid Data Sheet: 28 days after the bid validity date.</p></section>
+<section class="panel noprint"><h2>More help</h2><div class="links"><a href="/${UPCOMING_INDEX}">Upcoming tenders in Uganda</a><a href="/${UGANDA_LANDING_PATH}">Uganda tenders today</a><a href="/alerts.html">Alerts for your business</a><a href="/bid-desk.html">Bid Desk: we check or prepare your bid</a></div></section>
+<script>${toolkitScript().replace(/<\/script/gi, '<\\/script')}</script>`,
+  },
+}));
+const offerPaths = ['toolkit/index.html', 'bid-desk.html', 'alerts.html'];
 
 const sitemapPaths = ['index.html', 'for-you.html', ...ugandaPaths, ...offerPaths, ...leadPaths, ...landingPaths, ...tenderPaths, ...districtPaths, ...upcomingPaths];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.map((relative) => `  <url><loc>${BASE}/${escapeHtml(relative)}</loc></url>`).join('\n')}\n</urlset>\n`);
