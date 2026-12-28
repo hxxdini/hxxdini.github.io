@@ -16,10 +16,14 @@ import { buyerType, BUYER_TYPES } from './buyer-type.js';
 import { canonicalCountry } from './normalize.js';
 import { homeBrowseLinks } from './browse-links.js';
 import { countryLandingPath, LANDING_COUNTRIES } from './uganda-landing.js';
+import { upcomingRows } from './plans.js';
+import { UPCOMING_INDEX } from './upcoming.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const today = new Date().toISOString().slice(0, 10);
 const db = openDb();
+// Upcoming tenders from Uganda's procurement plans (src/plans.js), for the home-page button.
+const nUpcoming = upcomingRows(db).length;
 
 const rows = db.prepare(`
   SELECT id, title, summary, url, funder, source, type, deadline, countries, sectors, amount, first_seen,
@@ -302,7 +306,7 @@ const html = `<title>BidRadar EA — Open tenders across East Africa</title>
     .drawer-head, .sidebar-backdrop, .filter-btn { display: none; }
   }
   @media (max-width: 520px) {
-    .top-links a[href="./funding/index.html"] { display: none; }
+    .top-links a[href="./funding/index.html"], .top-links a[href="./toolkit/index.html"], .top-links a[href^="./tenders/uganda/upcoming/"] { display: none; }
   }
   @media (max-width: 380px) {
     .top-links .pill-link:not(.primary) { display: none; }
@@ -323,6 +327,8 @@ const html = `<title>BidRadar EA — Open tenders across East Africa</title>
     <a class="brand" href="./index.html" aria-label="BidRadar EA home"><span class="brand-mark" aria-hidden="true">B</span><span>BidRadar <small>EA</small></span></a>
     <nav class="top-links" aria-label="Site">
       <a class="pill-link" href="./tenders/index.html">Tenders</a>
+      <a class="pill-link" href="./${UPCOMING_INDEX}">Upcoming</a>
+      <a class="pill-link" href="./toolkit/index.html">Toolkit</a>
       <a class="pill-link" href="./funding/index.html">By country</a>
       <a class="pill-link primary" href="./for-you.html">For you <span aria-hidden="true">↗</span></a>
     </nav>
@@ -346,7 +352,7 @@ const html = `<title>BidRadar EA — Open tenders across East Africa</title>
 <main class="shell" id="main">
   <style>${PICKER_CSS}</style>${tenderPickerHtml()}
   <style>.svc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}.svc a{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);color:inherit;text-decoration:none}.svc a:hover{border-color:#82b39f}.svc b{display:block;font-size:16px;margin-bottom:3px}.svc span{color:var(--muted);font-size:13px}@media(max-width:640px){.svc{grid-template-columns:1fr}}</style>
-  <div class="svc"><a href="${channelLink}" rel="noopener"><b>📲 Free daily alerts on Telegram</b><span>New tenders every morning at 7:30 · @${CONTACT.telegramChannel}</span></a><a href="./bid-desk.html"><b>✍️ Need help to win a bid?</b><span>Bid Desk checks or prepares your bid · WhatsApp ${CONTACT.phoneDisplay}</span></a></div>
+  <div class="svc"><a href="${channelLink}" rel="noopener"><b>📲 Free daily alerts on Telegram</b><span>New tenders every morning at 7:30 · @${CONTACT.telegramChannel}</span></a><a href="./bid-desk.html"><b>✍️ Need help to win a bid?</b><span>Bid Desk checks or prepares your bid · WhatsApp ${CONTACT.phoneDisplay}</span></a>${nUpcoming ? `<a href="./${UPCOMING_INDEX}"><b>🗓️ Upcoming tenders in Uganda</b><span>${nUpcoming.toLocaleString('en-US')} purchases planned but not yet advertised · get ready early</span></a>` : ''}<a href="./toolkit/index.html"><b>🧰 Free bid toolkit</b><span>PPDA bid checklist and deadline planner · no sign-up</span></a></div>
   ${browseHtml}
   <div class="rail-head">
     <p class="section-kicker">Closing within 7 days</p>
