@@ -34,6 +34,7 @@ import { fetchTanzaniaNest } from './sources/tanzania_nest.js';
 import { fetchSomaliJobs } from './sources/somalijobs.js';
 import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchIlri } from './sources/ilri.js';
+import { fetchAvsi } from './sources/avsi.js';
 import { fetchAfd } from './sources/afd.js';
 import { fetchIcpac } from './sources/icpac.js';
 import { fetchGiz } from './sources/giz.js';
@@ -97,6 +98,8 @@ const SOURCES = [
   ['Mediacongo tenders (DR Congo)', fetchMediacongo],
   // CGIAR livestock research centre (Nairobi HQ + Addis Ababa campus); Drupal table, plain HTTP.
   ['ILRI (International Livestock Research Institute)', fetchIlri],
+  // AVSI Foundation (Italian NGO: Uganda, Kenya, South Sudan, DRC...): own tenders, Nuxt SSR table, country from the office code; plain HTTP.
+  ['AVSI Foundation', fetchAvsi],
   // AFD-financed project tenders (NWSC, TANESCO, Rwanda Polytechnic...) on AFD's dgMarket; anonymous session handshake, plain HTTP.
   ['AFD (French Development Agency) tenders', withRelay('afd', fetchAfd)],
   // IGAD's climate centre in Nairobi: consultants, IT, equipment for regional donor projects; plain HTTP.
