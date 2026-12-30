@@ -35,6 +35,7 @@ import { fetchSomaliJobs } from './sources/somalijobs.js';
 import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchIlri } from './sources/ilri.js';
 import { fetchAvsi } from './sources/avsi.js';
+import { fetchZoomTanzania } from './sources/zoomtanzania.js';
 import { fetchAfd } from './sources/afd.js';
 import { fetchIcpac } from './sources/icpac.js';
 import { fetchGiz } from './sources/giz.js';
@@ -124,6 +125,8 @@ const SOURCES = [
   ['Norwegian Refugee Council (NRC)', fetchNrc],
   // UN agencies' calls for NGO/CSO implementing partners (UNICEF, UNHCR, WFP, UNFPA, IOM...) from the UN Partner Portal's public JSON list; country + deadline from UNPP's own fields. Plain HTTP.
   ['UN Partner Portal (UN calls for NGO partners)', fetchUnpp],
+  // Zoom Tanzania tenders board: Tanzanian private firms, banks, co-ops and NGOs (Twiga Cement, Exim Bank, SCCULT...); deadline only from the advert text (site's Closing date field is unreliable). Plain HTTP.
+  ['Zoom Tanzania tenders', fetchZoomTanzania],
 ];
 
 const db = openDb();
