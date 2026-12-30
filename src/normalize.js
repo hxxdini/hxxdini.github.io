@@ -110,16 +110,50 @@ export function makeId(source, key) {
   return crypto.createHash('sha256').update(`${source}::${key}`).digest('hex').slice(0, 24);
 }
 
+// Named entities seen in source pages (French/German/Portuguese titles from UNGM,
+// TED, AFD, Mediacongo, GIZ...). Unknown names still become a space.
+const NAMED_ENTITIES = {
+  amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ',
+  rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"', laquo: '«', raquo: '»',
+  ndash: '-', mdash: '—', hellip: '…', bull: '•', middot: '·',
+  copy: '©', reg: '®', trade: '™', deg: '°', euro: '€', pound: '£', times: '×',
+  szlig: 'ß', oelig: 'œ', OElig: 'Œ', aelig: 'æ', AElig: 'Æ',
+};
+// &eacute; &Agrave; &ccedil; ... = letter + combining mark, composed (NFC).
+const ACCENT_MARKS = { grave: '\u0300', acute: '\u0301', circ: '\u0302', tilde: '\u0303', uml: '\u0308', ring: '\u030a', cedil: '\u0327' };
+
+function namedEntity(name) {
+  if (Object.hasOwn(NAMED_ENTITIES, name)) return NAMED_ENTITIES[name];
+  const m = name.match(/^([a-zA-Z])(grave|acute|circ|tilde|uml|ring|cedil)$/);
+  if (!m) return null;
+  const ch = (m[1] + ACCENT_MARKS[m[2]]).normalize('NFC');
+  return ch.length === 1 ? ch : null;
+}
+
+// Decode HTML entities in one pass (so '&amp;eacute;' stays '&eacute;').
+// Curly quotes and en dashes are flattened to ASCII as before.
+export function decodeEntities(text = '') {
+  return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/gi, (whole, body) => {
+    if (body[0] === '#') {
+      const cp = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      if (!Number.isFinite(cp) || cp < 32 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff) || (cp >= 127 && cp < 160)) return ' ';
+      if (cp === 160) return ' ';
+      if (cp === 8216 || cp === 8217) return "'";
+      if (cp === 8220 || cp === 8221) return '"';
+      if (cp === 8211) return '-';
+      return String.fromCodePoint(cp);
+    }
+    return namedEntity(body) ?? ' ';
+  });
+}
+
 export function stripHtml(html = '') {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&#8217;|&rsquo;/g, "'")
-    .replace(/&#8211;|&ndash;/g, '-')
-    .replace(/&[a-z#0-9]+;/gi, ' ')
+  return decodeEntities(
+    html
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<[^>]+>/g, ' '),
+  )
     .replace(/\s+/g, ' ')
     .trim();
 }
