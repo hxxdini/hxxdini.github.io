@@ -71,3 +71,13 @@ export function countryLanding(rows, countriesOf, { country, now = new Date(), n
 export function ugandaLanding(rows, countriesOf, options = {}) {
   return countryLanding(rows, countriesOf, { ...options, country: 'Uganda' });
 }
+
+// "<Country> tenders today" links for one tender lead page: one per country
+// the tender is in, only for countries whose landing page gets written
+// (written: Set of country names), in LANDING_COUNTRIES order.
+export function landingLinksForRow(row, countriesOf, written) {
+  if (row.type !== 'tender') return [];
+  const mine = new Set(countriesOf(row));
+  return LANDING_COUNTRIES.filter((c) => mine.has(c) && written.has(c))
+    .map((c) => ({ path: countryLandingPath(c), title: `${c} tenders today` }));
+}

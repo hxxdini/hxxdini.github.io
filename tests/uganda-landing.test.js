@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ugandaLanding, countryLanding, countryLandingPath, LANDING_COUNTRIES, UGANDA_LANDING_PATH } from '../src/uganda-landing.js';
+import { ugandaLanding, countryLanding, countryLandingPath, landingLinksForRow, LANDING_COUNTRIES, UGANDA_LANDING_PATH } from '../src/uganda-landing.js';
 import { detectTenderCategory } from '../src/normalize.js';
 import { tenderCategoryPath } from '../src/browse-links.js';
 import { buyerPageSlug } from '../src/buyer-type.js';
@@ -80,4 +80,10 @@ assert.ok(ke3.buyers.every((b) => b.href.endsWith('-kenya.html')), JSON.stringif
 assert.equal(countryLanding(rows, countriesOf, { country: 'Tanzania', now }).total, 0);
 assert.equal(page.path, UGANDA_LANDING_PATH);
 assert.throws(() => countryLanding(rows, countriesOf, {}), /country is required/);
+// Lead-page links: one per country with a written landing page, landing order.
+const written = new Set(['Uganda', 'Kenya']);
+assert.deepEqual(landingLinksForRow(tender(build, { countries: ['Kenya', 'Uganda', 'Somalia'] }), countriesOf, written),
+  [{ path: 'uganda-tenders.html', title: 'Uganda tenders today' }, { path: 'kenya-tenders.html', title: 'Kenya tenders today' }]);
+assert.deepEqual(landingLinksForRow(tender(build, { countries: ['Tanzania'] }), countriesOf, written), [], 'no page written for Tanzania');
+assert.deepEqual(landingLinksForRow({ ...tender(build), type: 'grant' }, countriesOf, written), [], 'tenders only');
 console.log('country-landing: ok');

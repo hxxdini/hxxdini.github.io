@@ -9,7 +9,7 @@ import { externalLinksNewTab } from './external-links.js';
 import { UGANDA_DISTRICTS, districtSlug } from './uganda-districts.js';
 import { buyerType, buyerCountryGroups, buyerPageSlug, buyerPagesForRow } from './buyer-type.js';
 import { slug, tenderCategoryGroups, tenderCategoryPath } from './browse-links.js';
-import { countryLanding, countryLandingPath, LANDING_COUNTRIES, UGANDA_LANDING_PATH } from './uganda-landing.js';
+import { countryLanding, countryLandingPath, landingLinksForRow, LANDING_COUNTRIES, UGANDA_LANDING_PATH } from './uganda-landing.js';
 import { upcomingRows } from './plans.js';
 import { groupUpcoming, ugxShort, UPCOMING_DIR, UPCOMING_INDEX } from './upcoming.js';
 import { planItemsUrl, PLANS_PAGE } from './sources/uganda_plans.js';
@@ -98,7 +98,8 @@ function write(relative, content) {
 }
 
 // "More like this" on tender lead pages: the category × country and buyer ×
-// country pages that list this tender, when they hold other open tenders too.
+// country pages that list this tender, when they hold other open tenders too,
+// plus the "<Country> tenders today" page for each country that has one.
 function relatedTenderLinks(row) {
   if (row.type !== 'tender') return '';
   const category = detectTenderCategory(row.title, row.summary);
@@ -111,6 +112,7 @@ function relatedTenderLinks(row) {
     }
   }
   for (const page of buyerPagesForRow(row, buyerGroups, slug)) links.push([page.path, page.title]);
+  for (const page of landingLinksForRow(row, (r) => JSON.parse(r.countries ?? '[]').map(countryName), landingWritten)) links.push([page.path, page.title]);
   return links.length ? `<p class="notice">${links.map(([href, text]) => `<a href="/${href}">${escapeHtml(text)}</a>`).join(' · ')}</p>` : '';
 }
 
@@ -184,6 +186,10 @@ for (const row of rows) {
   tenderCategoryTotals.set(category, (tenderCategoryTotals.get(category) ?? 0) + 1);
 }
 const buyerGroups = buyerCountryGroups(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName));
+// Build every country landing first so the lead pages and the 'Also:' links
+// only name pages that get written.
+const landings = LANDING_COUNTRIES.map((country) => [country, countryLanding(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName), { country })]).filter(([, l]) => l.total);
+const landingWritten = new Set(landings.map(([c]) => c));
 const leadPaths = rows.map(leadPage);
 const leadDir = path.join(DOCS, 'lead');
 for (const file of fs.readdirSync(leadDir).filter((name) => name.endsWith('.html'))) {
@@ -374,9 +380,6 @@ const landingSourcesText = {
   Uganda: "Uganda's government procurement portals (eGP and GPP), district and municipal councils, NGOs, UN agencies and donors",
 };
 const ugandaPaths = [];
-// Build every country first so the 'Also:' links only name pages that get written.
-const landings = LANDING_COUNTRIES.map((country) => [country, countryLanding(rows, (row) => JSON.parse(row.countries ?? '[]').map(countryName), { country })]).filter(([, l]) => l.total);
-const landingWritten = new Set(landings.map(([c]) => c));
 for (const [country, ug] of landings) {
   const name = escapeHtml(country);
   const ugCards = (group) => group.map((row) => `<article class="card"><span class="kicker">${escapeHtml(tenderCategoryLabel(detectTenderCategory(row.title, row.summary)))}${buyerType(row) ? ` · ${escapeHtml(buyerType(row).label)}` : ''} · ${escapeHtml(row.source)}</span><h2><a href="/${leadPath(row.id)}">${escapeHtml(row.title)}</a></h2><p>${escapeHtml(row.funder || (row.summary ? String(row.summary).split(' — ')[0] : 'Buyer not listed'))} · Deadline: ${escapeHtml(row.deadline || 'not listed')}</p></article>`).join('');
