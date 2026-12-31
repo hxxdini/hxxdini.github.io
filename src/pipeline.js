@@ -36,6 +36,7 @@ import { fetchWelthungerhilfe } from './sources/welthungerhilfe.js';
 import { fetchIlri } from './sources/ilri.js';
 import { fetchAvsi } from './sources/avsi.js';
 import { fetchZoomTanzania } from './sources/zoomtanzania.js';
+import { fetchIucn } from './sources/iucn.js';
 import { fetchAfd } from './sources/afd.js';
 import { fetchIcpac } from './sources/icpac.js';
 import { fetchGiz } from './sources/giz.js';
@@ -127,6 +128,8 @@ const SOURCES = [
   ['UN Partner Portal (UN calls for NGO partners)', fetchUnpp],
   // Zoom Tanzania tenders board: Tanzanian private firms, banks, co-ops and NGOs (Twiga Cement, Exim Bank, SCCULT...); deadline only from the advert text (site's Closing date field is unreliable). Plain HTTP.
   ['Zoom Tanzania tenders', fetchZoomTanzania],
+  // IUCN's own procurement portal (ESARO Kenya/Tanzania/Rwanda/Uganda + HQ projects): consultancies, printing, field supplies; public JSON list, country + deadline from IUCN's fields. Plain HTTP.
+  ['IUCN procurement portal', fetchIucn],
 ];
 
 const db = openDb();

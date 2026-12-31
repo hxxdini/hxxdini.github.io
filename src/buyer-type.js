@@ -57,6 +57,8 @@ const BY_SOURCE = {
   'IOM (International Organization for Migration)': 'donor',
   // UN agencies' calls for NGO implementing partners (UNICEF, UNHCR, WFP, UNFPA...).
   'UN Partner Portal (UN calls for NGO partners)': 'donor',
+  // Conservation union (members are states + NGOs); its secretariat/ESARO buy like an international NGO.
+  'IUCN procurement portal': 'ngo',
 };
 
 const SOURCE_LABELS = {
